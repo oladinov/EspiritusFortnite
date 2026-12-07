@@ -65,7 +65,7 @@ function decodeCollection(urlOrCode) {
     return { version: '3', rawCode: clean, owned, mastered, lost, levels, ownedCount, percentage, totalCells: totalTarget };
   }
 
-  let version = DB.shareVersion || '5';
+  let version = DB.shareVersion || '6';
   let dataStr = clean;
   if (clean.includes('.')) {
     let parts = clean.split('.');
@@ -74,20 +74,11 @@ function decodeCollection(urlOrCode) {
   }
 
   let bytes = b64UrlDecode(dataStr);
-  if (version === '4' || (version !== '5' && bytes.length >= 80)) {
-    return { version: '4', rawCode: clean, owned: {}, mastered: {}, lost: {}, levels: {}, ownedCount: 0, percentage: 0, totalCells: totalTarget };
+  if (version === '4' || version === '5' || (version !== '6' && bytes.length >= 80)) {
+    return { version, rawCode: clean, owned: {}, mastered: {}, lost: {}, levels: {}, ownedCount: 0, percentage: 0, totalCells: totalTarget };
   }
 
   let cells = DB.cells;
-  if (bytes.length <= 24 && DB.cells_v5_24) {
-    cells = DB.cells_v5_24;
-  } else if ((bytes.length === 26 || (bytes.length >= 28 && bytes.length <= 34)) && DB.cells_v5_34) {
-    cells = DB.cells_v5_34;
-  } else if ((bytes.length === 27 || bytes.length === 35) && DB.cells_v5_35) {
-    cells = DB.cells_v5_35;
-  } else if (bytes.length >= 36 && bytes.length <= 42 && DB.cells_v5_42) {
-    cells = DB.cells_v5_42;
-  }
   let numCells = cells.length;
 
   let owned = {};

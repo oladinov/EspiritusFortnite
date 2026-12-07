@@ -11,7 +11,7 @@
 
   const SPIRIT_DISPLAY_ORDER = new Map((DB.sprites || []).map((s, idx) => [s.key, idx]));
   const VARIANT_DISPLAY_ORDER = new Map(
-    (DB.variants && DB.variants.length ? DB.variants.map(v => v.key) : ["NORMAL", "JEWELED", "CURSED", "LIQUIDGOLD"])
+    (DB.variants && DB.variants.length ? DB.variants.map(v => v.key) : ["NORMAL", "INFINITE", "OUTOFTIME"])
       .map((k, idx) => [k, idx])
   );
 
@@ -68,7 +68,7 @@
     const list = [];
     const seen = new Set();
 
-    // 1. Minitemporada actual
+    // 1. Temporada actual (Cap. 8 Temp. 1)
     (DB.sprites || []).forEach(s => {
       const normCell = (DB.cells || []).find(c => c.spriteKey === s.key && c.variantKey === 'NORMAL')
         || (DB.cells || []).find(c => c.spriteKey === s.key);
@@ -77,13 +77,32 @@
         key: s.key,
         name: s.name_es || s.name_en || s.key,
         img,
-        season: "Minitemporada actual",
-        seasonKey: "c7ms"
+        season: "Cap. 8 Temp. 1 (Actual)",
+        seasonKey: "c8s1"
       });
       seen.add(s.key);
     });
 
-    // 2. Bóveda Cap. 7 Temp. 4
+    // 2. Bóveda Cap. 7 Minitemporada
+    const vaultC7MS = DB.vault && DB.vault.c7ms ? DB.vault.c7ms : null;
+    if (vaultC7MS && Array.isArray(vaultC7MS.sprites)) {
+      vaultC7MS.sprites.forEach(s => {
+        if (seen.has(s.key)) return;
+        const normCell = (vaultC7MS.cells || []).find(c => c.spriteKey === s.key && c.variantKey === 'NORMAL')
+          || (vaultC7MS.cells || []).find(c => c.spriteKey === s.key);
+        const img = normCell?.imageUrl || (normCell?.image ? `https://spritelocker.com${normCell.image}` : '');
+        list.push({
+          key: s.key,
+          name: s.name_es || s.name_en || s.key,
+          img,
+          season: "Bóveda Cap. 7 (Minitemp.)",
+          seasonKey: "c7ms"
+        });
+        seen.add(s.key);
+      });
+    }
+
+    // 3. Bóveda Cap. 7 Temp. 4
     const vaultC7S4 = DB.vault && DB.vault.c7s4 ? DB.vault.c7s4 : null;
     if (vaultC7S4 && Array.isArray(vaultC7S4.sprites)) {
       vaultC7S4.sprites.forEach(s => {
@@ -102,7 +121,7 @@
       });
     }
 
-    // 3. Bóveda Cap. 7 Temp. 3
+    // 4. Bóveda Cap. 7 Temp. 3
     C7S3_AVATARS.forEach(s => {
       if (seen.has(s.key)) return;
       list.push(s);
@@ -118,8 +137,10 @@
     return catalog.find(a => a.key === avatarKey) || catalog[0] || null;
   }
 
-  const STORAGE_KEY = "fortnite_sprites_players_c7ms_v1";
+  const STORAGE_KEY = "fortnite_sprites_players_c8s1_v1";
   const LOCKER_CACHE_STORAGE_KEY = "fortnite_sprites_lockers_cache_v1";
+  const DEFAULT_AVATAR = (DB.sprites && DB.sprites[0] && DB.sprites[0].key) || "NOX";
+  const EMPTY_SHARE_CODE = `${DB.shareVersion || "6"}.AAAAAAAAAAAAAAAAAAAAAAAAAAAA`;
 
   function sanitizePlayerId(rawId, fallbackIndex = 1) {
     const cleaned = String(rawId || "").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
@@ -149,7 +170,7 @@
 
   function getPersonalLockerUrl(lockerId) {
     if (!lockerId || !isValidLockerId(lockerId)) {
-      return `${getOwnBaseUrl()}#c=5.AAAAAAAAAAAAAAAAAAAA`;
+      return `${getOwnBaseUrl()}#c=${EMPTY_SHARE_CODE}`;
     }
     return `${getOwnBaseUrl()}#casillero=${lockerId}`;
   }
@@ -178,10 +199,10 @@
       map[lockerId] = {
         id: lockerId,
         name: String(data.name || "Jugador").slice(0, 60),
-        avatar: String(data.avatar || "HALFPEELD").slice(0, 40),
+        avatar: String(data.avatar || DEFAULT_AVATAR).slice(0, 40),
         url: String(data.url || ""),
         code: String(data.code || ""),
-        seasonKey: String(data.seasonKey || (DB.season?.key || DB.season || "c7ms")).slice(0, 20),
+        seasonKey: String(data.seasonKey || (DB.season?.key || DB.season || "c8s1")).slice(0, 20),
         updatedAt: Number(data.updatedAt) || Date.now()
       };
       localStorage.setItem(LOCKER_CACHE_STORAGE_KEY, JSON.stringify(map));
@@ -194,8 +215,8 @@
       id: "p1",
       lockerId: null,
       name: "Jugador 1",
-      avatar: "HALFPEELD",
-      url: `${getOwnBaseUrl()}#c=5.AAAAAAAAAAAAAAAAAAAA`
+      avatar: DEFAULT_AVATAR,
+      url: `${getOwnBaseUrl()}#c=${EMPTY_SHARE_CODE}`
     }
   ];
 
@@ -320,7 +341,7 @@
       }
     }
 
-    let ver = DB.shareVersion || "5";
+    let ver = DB.shareVersion || "6";
     return `${getOwnBaseUrl()}#c=${ver}.` + b64UrlEncode(bytes);
   }
 
@@ -328,7 +349,7 @@
     if (!codeStr) throw new Error("Código vacío");
 
     let activeKeySet = new Set((DB.cells || []).map(c => c.key));
-    let totalTarget = DB.totalCells || (DB.cells ? DB.cells.length : 42);
+    let totalTarget = DB.totalCells || (DB.cells ? DB.cells.length : 21);
 
     // Soporte para formato 3. (JSON en base64url usado por perfiles en vivo de Sprite Locker)
     if (codeStr.startsWith("3.")) {
@@ -379,7 +400,7 @@
       };
     }
 
-    let version = DB.shareVersion || "5";
+    let version = DB.shareVersion || "6";
     let dataStr = codeStr;
     if (codeStr.includes(".")) {
       let parts = codeStr.split(".");
@@ -390,7 +411,7 @@
     let bytes = b64UrlDecode(dataStr);
 
     // Si es un código v4 (Cap. 7 Temp. 4 - En la Bóveda)
-    if (version === "4" || (version !== "5" && bytes.length >= 80)) {
+    if (version === "4" || (version !== "5" && version !== "6" && bytes.length >= 80)) {
       let v4Cells = DB.cells_v4_162 || (DB.vault && DB.vault.c7s4 ? DB.vault.c7s4.cells : []);
       if (bytes.length < 100 && DB.cells_v4_122) {
         v4Cells = DB.cells_v4_122;
@@ -413,6 +434,8 @@
         levels: {},
         vaultedOwned,
         isVaultedLink: true,
+        vaultedSeason: "c7s4",
+        vaultedSeasonLabel: "Cap. 7 Temp. 4",
         vaultedCount: Object.keys(vaultedOwned).length,
         vaultedTotal: 162,
         ownedCount: 0,
@@ -423,27 +446,49 @@
       };
     }
 
-    // Diseño de celdas de la temporada actual (v5 - Cap. 7 Minitemporada):
-    // - 24 celdas anteriores (Normal + Fortuna): <= 24 bytes
-    // - 34 celdas (sin Kelper Maldito): 26 bytes o 28..34 bytes
-    // - 35 celdas (con Kelper Maldito): 27 bytes o 35 bytes
-    // - 42 celdas (+ Squiplash, Mini Miku, Zee): 36..42 bytes
-    // - 59 celdas oficiales actuales (+ Sir Oscar II y variante Oro): >= 43 bytes (59 bytes)
-    let cells = DB.cells;
-    let layoutName = "59";
-    if (bytes.length <= 24 && DB.cells_v5_24) {
-      cells = DB.cells_v5_24;
-      layoutName = "24";
-    } else if ((bytes.length === 26 || (bytes.length >= 28 && bytes.length <= 34)) && DB.cells_v5_34) {
-      cells = DB.cells_v5_34;
-      layoutName = "34";
-    } else if ((bytes.length === 27 || bytes.length === 35) && DB.cells_v5_35) {
-      cells = DB.cells_v5_35;
-      layoutName = "35";
-    } else if (bytes.length >= 36 && bytes.length <= 42 && DB.cells_v5_42) {
-      cells = DB.cells_v5_42;
-      layoutName = "42";
+    // Si es un código v5 (Cap. 7 Minitemporada - En la Bóveda)
+    if (version === "5") {
+      let v5Cells = DB.cells_v5_59 || (DB.vault && DB.vault.c7ms ? DB.vault.c7ms.cells : []);
+      if (bytes.length <= 24 && DB.cells_v5_24) {
+        v5Cells = DB.cells_v5_24;
+      } else if ((bytes.length === 26 || (bytes.length >= 28 && bytes.length <= 34)) && DB.cells_v5_34) {
+        v5Cells = DB.cells_v5_34;
+      } else if ((bytes.length === 27 || bytes.length === 35) && DB.cells_v5_35) {
+        v5Cells = DB.cells_v5_35;
+      } else if (bytes.length >= 36 && bytes.length <= 42 && DB.cells_v5_42) {
+        v5Cells = DB.cells_v5_42;
+      }
+      let vaultedOwned = {};
+      for (let i = 0; i < v5Cells.length; i++) {
+        let key = v5Cells[i].key;
+        if (getBit(bytes, i) || getBit(bytes, v5Cells.length + i) || getBit(bytes, v5Cells.length * 2 + i)) {
+          vaultedOwned[key] = true;
+        }
+      }
+      return {
+        version: "5",
+        rawCode: codeStr,
+        owned: {},
+        mastered: {},
+        lost: {},
+        levels: {},
+        vaultedOwned,
+        isVaultedLink: true,
+        vaultedSeason: "c7ms",
+        vaultedSeasonLabel: "Cap. 7 Minitemporada",
+        vaultedCount: Object.keys(vaultedOwned).length,
+        vaultedTotal: 59,
+        ownedCount: 0,
+        percentage: 0,
+        totalCells: totalTarget,
+        layoutCells: v5Cells.length,
+        layoutName: "v5_vaulted"
+      };
     }
+
+    // Diseño de celdas de la temporada actual (v6 - Cap. 8 Temp. 1): 21 celdas
+    let cells = DB.cells;
+    let layoutName = String(cells.length);
     let numCells = cells.length;
 
     let owned = {};
@@ -528,11 +573,11 @@
           player.avatar = cached.avatar || player.avatar;
           player.updatedAt = cached.updatedAt || player.updatedAt;
           const inner = extractCodeOrToken(cached.url);
-          codeToDecode = (inner && inner.value) ? inner.value : (cached.code || "5.AAAAAAAAAAAAAAAAAAAA");
+          codeToDecode = (inner && inner.value) ? inner.value : (cached.code || EMPTY_SHARE_CODE);
         } else if (target.value) {
           codeToDecode = target.value;
         } else {
-          codeToDecode = "5.AAAAAAAAAAAAAAAAAAAA";
+          codeToDecode = EMPTY_SHARE_CODE;
         }
       } else if (target.type === "token") {
         player.isLive = true;
@@ -618,7 +663,7 @@
 
   // --- CONFIGURACIÓN FIREBASE Y SALAS / CASILLEROS EN VIVO ---
   const ROOM_ID_STORAGE_KEY = "fortnite_sprites_room_id_v1";
-  const CURRENT_SEASON_KEY = (typeof DB.season === "string" ? DB.season : DB.season?.key) || "c7ms";
+  const CURRENT_SEASON_KEY = (typeof DB.season === "string" ? DB.season : DB.season?.key) || "c8s1";
   const FIREBASE_CONFIG = {
     projectId: "espiritus-fortnite-sync",
     appId: "1:814145649301:web:27600e5dd60df959ae399c",
@@ -1688,7 +1733,7 @@
 
     try {
       const target = extractCodeOrToken(urlOrCode);
-      const codeStr = target && target.value ? target.value : "5.AAAAAAAAAAAAAAAAAAAA";
+      const codeStr = target && target.value ? target.value : EMPTY_SHARE_CODE;
       const decoded = decodeCollection(codeStr);
       personalViewState.owned = { ...decoded.owned };
       personalViewState.mastered = { ...decoded.mastered };
@@ -1847,7 +1892,7 @@
 
     const subtitleEl = document.getElementById("appSubtitle");
     if (subtitleEl) {
-      subtitleEl.textContent = "Organizador de Intercambios en Cadena · Cap. 7 Minitemporada";
+      subtitleEl.textContent = "Organizador de Intercambios en Cadena · Cap. 8 Temp. 1";
     }
     document.title = `Sala #${roomId} — Organizador de Espíritus Fortnite`;
 
@@ -2026,7 +2071,7 @@
       const pct = player.data ? player.data.percentage : 0;
       const totalC = player.data?.totalCells || DB.totalCells || 59;
       const vaultedNote = player.data?.isVaultedLink
-        ? `⚠️ Enlace de Cap. 7 Temp. 4 (Bóveda: ${player.data.vaultedCount}/162). Actualiza el link para la Minitemporada.`
+        ? `⚠️ Enlace de ${player.data.vaultedSeasonLabel || "temporada anterior"} (Bóveda: ${player.data.vaultedCount}/${player.data.vaultedTotal || "?"}). Actualiza el link para Cap. 8 Temp. 1.`
         : "";
 
       const isDefaultPlaceholderName = /^Jugador\s*\d*$/i.test(String(player.name || "").trim());
@@ -2146,7 +2191,7 @@
     const errMsg = card.querySelector(`[class^="error-msg-"]`);
     if (errMsg) {
       const vaultedNote = player.data?.isVaultedLink
-        ? `⚠️ Enlace de Cap. 7 Temp. 4 (Bóveda: ${player.data.vaultedCount}/162). Actualiza el link para la Minitemporada.`
+        ? `⚠️ Enlace de ${player.data.vaultedSeasonLabel || "temporada anterior"} (Bóveda: ${player.data.vaultedCount}/${player.data.vaultedTotal || "?"}). Actualiza el link para Cap. 8 Temp. 1.`
         : "";
       const noteText = player.error ? player.error : vaultedNote;
       errMsg.style.color = player.error ? "#ff8585" : "#ffd070";
@@ -2421,32 +2466,64 @@
     elMainContent.innerHTML = html;
   }
 
-  // --- TAB 5: BÓVEDA (ROSTER ANTERIOR C7S4) ---
+  // --- TAB 5: BÓVEDA (TEMPORADAS ANTERIORES: C7MS, C7S4) ---
   function renderVaultTab() {
-    const vaultC7S4 = DB.vault && DB.vault.c7s4 ? DB.vault.c7s4 : null;
-    const vaultCells = vaultC7S4 ? vaultC7S4.cells : (DB.cells_v4_162 || []);
-    const vaultSprites = vaultC7S4 ? vaultC7S4.sprites : [];
+    const vaultMap = DB.vault || {};
+    const vaultOrder = ["c7ms", "c7s4", ...Object.keys(vaultMap).filter(k => k !== "c7ms" && k !== "c7s4")];
+    const availableKeys = vaultOrder.filter(k => vaultMap[k] && Array.isArray(vaultMap[k].cells));
+    const defaultSeasonKey = availableKeys[0] || "c7ms";
+    if (!state.vaultSeason || !vaultMap[state.vaultSeason]) {
+      state.vaultSeason = defaultSeasonKey;
+    }
+
+    const activeVault = vaultMap[state.vaultSeason] || {
+      season: state.vaultSeason,
+      seasonNameEs: "Temporada anterior (En la Bóveda)",
+      sprites: [],
+      variants: [],
+      cells: []
+    };
+    const vaultCells = activeVault.cells || [];
+    const vaultSprites = activeVault.sprites || [];
+    const vaultVariants = activeVault.variants || [];
+
+    const variantCounts = new Map();
+    vaultCells.forEach(c => {
+      variantCounts.set(c.variantKey, (variantCounts.get(c.variantKey) || 0) + 1);
+    });
+
+    const variantOptionsHtml = vaultVariants
+      .filter(v => variantCounts.has(v.key))
+      .map(v => `<option value="${escapeHtml(v.key)}">${escapeHtml(v.name_es || v.name_en || v.key)} (${variantCounts.get(v.key)})</option>`)
+      .join("");
+
+    const seasonOptionsHtml = availableKeys.map(k => {
+      const v = vaultMap[k];
+      const label = (v.seasonNameEs || k).replace(/\s*\(En la Bóveda\)\s*/i, "");
+      const countSprites = (v.sprites || []).length;
+      const countCells = (v.cells || []).length;
+      return `<option value="${escapeHtml(k)}" ${k === state.vaultSeason ? "selected" : ""}>🗄️ ${escapeHtml(label)} (${countSprites} esp. · ${countCells} var.)</option>`;
+    }).join("");
+
+    const titleClean = (activeVault.seasonNameEs || state.vaultSeason).replace(/\s*\(En la Bóveda\)\s*/i, "");
 
     let html = `
       <div class="panel">
         <div class="panel-header">
           <div>
-            <div class="panel-title">🗄️ Bóveda de Espíritus — Capítulo 7 Temporada 4 (${vaultSprites.length} espíritus · ${vaultCells.length} variantes)</div>
-            <div class="panel-desc">Roster completo de la temporada anterior enviado a la bóveda con la llegada de la Minitemporada del Capítulo 7.</div>
+            <div class="panel-title">🗄️ Bóveda de Espíritus — ${escapeHtml(titleClean)} (${vaultSprites.length} espíritus · ${vaultCells.length} variantes)</div>
+            <div class="panel-desc">Roster completo de temporadas anteriores conservado en la bóveda. Cambia de temporada para consultar cualquier catálogo anterior.</div>
           </div>
         </div>
 
         <div class="locker-filters-row" style="margin-bottom: 1.2rem;">
-          <input type="search" id="vaultSearchInput" class="locker-filter-input" placeholder="🔎 Buscar en la bóveda (ej. Arbusto, Klombo, Corona, Sonic, Miel)...">
+          <select id="vaultSeasonSelect" class="locker-filter-select" aria-label="Seleccionar temporada en la bóveda">
+            ${seasonOptionsHtml}
+          </select>
+          <input type="search" id="vaultSearchInput" class="locker-filter-input" placeholder="🔎 Buscar en la bóveda (ej. Bananin, Plumitas, Arbusto, Klombo, Sonic)...">
           <select id="vaultVariantFilter" class="locker-filter-select">
             <option value="all">🎨 Todas las variantes (${vaultCells.length})</option>
-            <option value="NORMAL">Normal (27)</option>
-            <option value="GOLD">Oro (26)</option>
-            <option value="CHEATMASTER">Cheat Master (26)</option>
-            <option value="LOOTHACKER">Loot Hacker (26)</option>
-            <option value="BOUNTYHUNTER">Bounty Hunter (26)</option>
-            <option value="TRICKTREAT">Dulce o truco (26)</option>
-            <option value="QUACK">Quack / Patito (5)</option>
+            ${variantOptionsHtml}
           </select>
         </div>
 
@@ -2479,6 +2556,10 @@
       grid.innerHTML = filtered.map(c => renderSpiritItem(c, null)).join("");
     };
 
+    document.getElementById("vaultSeasonSelect")?.addEventListener("change", (e) => {
+      state.vaultSeason = e.target.value;
+      renderVaultTab();
+    });
     document.getElementById("vaultSearchInput")?.addEventListener("input", updateVaultGrid);
     document.getElementById("vaultVariantFilter")?.addEventListener("change", updateVaultGrid);
     updateVaultGrid();
@@ -2723,10 +2804,10 @@
   function copyChainText(players, platform) {
     let lines = [];
     if (platform === "discord") {
-      lines.push("**🎮 FORTNITE - FILA DE INTERCAMBIO DE ESPÍRITUS (CAP. 7 MINITEMPORADA)**");
+      lines.push("**🎮 FORTNITE - FILA DE INTERCAMBIO DE ESPÍRITUS (CAP. 8 TEMP. 1)**");
       lines.push("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
     } else {
-      lines.push("🎮 *FORTNITE - FILA DE INTERCAMBIO DE ESPÍRITUS (CAP. 7 MINITEMPORADA)*");
+      lines.push("🎮 *FORTNITE - FILA DE INTERCAMBIO DE ESPÍRITUS (CAP. 8 TEMP. 1)*");
       lines.push("---------------------------------------------");
     }
 
@@ -2875,8 +2956,8 @@
 
   // Crear nuevo jugador (con casillero personal nuevo)
   async function createNewPlayer(openVisualLocker = false) {
-    const defaultAvatars = ["HALFPEELD", "RE-PETE", "BARRY OFISH", "WAYFINDER", "CHESTER", "KELPER", "EXMARKS", "TRANSPONDER SNAIL", "LIL FLACKO", "PLUNDARRGH"];
-    const avatarChoice = defaultAvatars[state.players.length % defaultAvatars.length] || "HALFPEELD";
+    const defaultAvatars = (DB.sprites && DB.sprites.length) ? DB.sprites.map(s => s.key) : [DEFAULT_AVATAR];
+    const avatarChoice = defaultAvatars[state.players.length % defaultAvatars.length] || DEFAULT_AVATAR;
 
     const newPlayer = {
       id: "p_" + Math.random().toString(36).substr(2, 9),

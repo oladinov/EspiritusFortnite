@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Organizador de Espíritus Fortnite — Intercambios de Sala (Cap. 7 Minitemporada)</title>
+  <title>Organizador de Espíritus Fortnite — Intercambios de Sala (Cap. 8 Temp. 1)</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="style.css?v=c7ms.9">
+  <link rel="stylesheet" href="style.css?v=c8s1.1">
 </head>
 <body>
 
@@ -15,7 +15,7 @@
       <span class="brand-icon" aria-hidden="true">✨</span>
       <div>
         <h1 class="brand-title" id="appMainHeading">Espíritus Fortnite</h1>
-        <div class="brand-subtitle" id="appSubtitle">Organizador de Intercambios en Cadena · Cap. 7 Minitemporada</div>
+        <div class="brand-subtitle" id="appSubtitle">Organizador de Intercambios en Cadena · Cap. 8 Temp. 1</div>
       </div>
     </div>
 
@@ -72,7 +72,7 @@
           <div class="personal-stats-card">
             <div class="personal-stats-header">
               <span class="personal-stats-title">Progreso de Colección</span>
-              <span id="personalCountBadge" class="player-stats-badge">0/59 (0%)</span>
+              <span id="personalCountBadge" class="player-stats-badge">0/21 (0%)</span>
             </div>
             <div class="progress-bar-bg personal-progress-bar">
               <div id="personalProgressFill" class="progress-bar-fill" style="width: 0%;"></div>
@@ -110,22 +110,21 @@
             type="search"
             id="personalSearchInput"
             class="locker-filter-input"
-            placeholder="🔎 Buscar espíritu (ej. Bananin Huesudo, Plumitas, Saqueacofres, Buscarrutas)..."
+            placeholder="🔎 Buscar espíritu (ej. Nox, Motitas, Cirujano, Paladín, Infinito)..."
             autocorrect="off"
             autocapitalize="off"
             spellcheck="false"
           >
           <label for="personalVariantFilter" class="visually-hidden">Filtrar por variante</label>
           <select id="personalVariantFilter" class="locker-filter-select">
-            <option value="all">🎨 Todas las variantes (59)</option>
-            <option value="NORMAL">Normal (17)</option>
-            <option value="JEWELED">Fortuna (14)</option>
-            <option value="CURSED">Maldito (14)</option>
-            <option value="LIQUIDGOLD">Oro (14)</option>
+            <option value="all">🎨 Todas las variantes (21)</option>
+            <option value="NORMAL">Normal (10)</option>
+            <option value="INFINITE">Infinito (10)</option>
+            <option value="OUTOFTIME">Out of Time (1)</option>
           </select>
           <label for="personalStatusFilter" class="visually-hidden">Filtrar por estado en colección</label>
           <select id="personalStatusFilter" class="locker-filter-select">
-            <option value="all">👁️ Todos (59)</option>
+            <option value="all">👁️ Todos (21)</option>
             <option value="owned">✅ Solo los que TIENE</option>
             <option value="missing">❌ Solo los que LE FALTAN</option>
           </select>
@@ -174,7 +173,7 @@
         <button type="button" class="tab-btn is-active" data-tab="chain">🤝 Fila de Compartir (Recomendado)</button>
         <button type="button" class="tab-btn" data-tab="versus">⚔️ 1 vs 1 Detallado</button>
         <button type="button" class="tab-btn" data-tab="missing">🔍 Faltantes del Escuadrón</button>
-        <button type="button" class="tab-btn" data-tab="vault">🗄️ Bóveda (C7S4)</button>
+        <button type="button" class="tab-btn" data-tab="vault">🗄️ Bóveda</button>
       </nav>
 
       <!-- Contenido dinámico según la pestaña activa -->
@@ -190,23 +189,22 @@
         <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; flex: 1; min-width: 0;">
           <h3 id="lockerDialogTitle" style="font-size: 1rem; color: #3fd0ff;">✏️ Editar Casillero:</h3>
           <input type="text" id="lockerPlayerNameInput" class="locker-name-input" placeholder="Nombre del jugador">
-          <span id="lockerCountBadge" class="player-stats-badge">0/59 (0%)</span>
+          <span id="lockerCountBadge" class="player-stats-badge">0/21 (0%)</span>
         </div>
         <button type="button" class="modal-close" id="lockerDialogClose" aria-label="Cerrar">&times;</button>
       </div>
 
       <div class="locker-toolbar">
         <div class="locker-filters-row">
-          <input type="search" id="lockerSearchInput" class="locker-filter-input" placeholder="🔎 Buscar espíritu (ej. Bananin Huesudo, Plumitas, Saqueacofres, Buscarrutas)...">
+          <input type="search" id="lockerSearchInput" class="locker-filter-input" placeholder="🔎 Buscar espíritu (ej. Nox, Motitas, Cirujano, Paladín, Infinito)...">
           <select id="lockerVariantFilter" class="locker-filter-select">
-            <option value="all">🎨 Todas las variantes (59)</option>
-            <option value="NORMAL">Normal (17)</option>
-            <option value="JEWELED">Fortuna (14)</option>
-            <option value="CURSED">Maldito (14)</option>
-            <option value="LIQUIDGOLD">Oro (14)</option>
+            <option value="all">🎨 Todas las variantes (21)</option>
+            <option value="NORMAL">Normal (10)</option>
+            <option value="INFINITE">Infinito (10)</option>
+            <option value="OUTOFTIME">Out of Time (1)</option>
           </select>
           <select id="lockerStatusFilter" class="locker-filter-select">
-            <option value="all">👁️ Todos (59)</option>
+            <option value="all">👁️ Todos (21)</option>
             <option value="owned">✅ Solo los que TIENE</option>
             <option value="missing">❌ Solo los que LE FALTAN</option>
           </select>
@@ -246,17 +244,18 @@
             <span>🎭</span> Elige tu Avatar de Jugador
           </h3>
           <p style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">
-            Selecciona cualquier espíritu del Capítulo 7 (Minitemporada, Temp. 4 o Temp. 3). Esto es tu <strong>icono de perfil</strong> en la sala.
+            Selecciona cualquier espíritu (Cap. 8 Temp. 1, Cap. 7 Minitemp., Temp. 4 o Temp. 3). Esto es tu <strong>icono de perfil</strong> en la sala.
           </p>
         </div>
         <button type="button" class="modal-close" id="avatarDialogClose" aria-label="Cerrar">&times;</button>
       </div>
 
       <div class="avatar-toolbar">
-        <input type="search" id="avatarSearchInput" class="locker-filter-input" placeholder="🔎 Buscar por nombre de espíritu (ej. Bananin, Gatisoro, Batman, John Wick, Agua)...">
+        <input type="search" id="avatarSearchInput" class="locker-filter-input" placeholder="🔎 Buscar por nombre de espíritu (ej. Nox, Motitas, Bananin, Batman, Agua)...">
         <select id="avatarSeasonFilter" class="locker-filter-select">
-          <option value="all">🌟 Todos los espíritus del Cap. 7 (69)</option>
-          <option value="c7ms">✨ Minitemporada actual (17)</option>
+          <option value="all">🌟 Todos los espíritus (79)</option>
+          <option value="c8s1">✨ Cap. 8 Temp. 1 actual (10)</option>
+          <option value="c7ms">🗄️ Bóveda Cap. 7 Minitemp. (17)</option>
           <option value="c7s4">🗄️ Bóveda Cap. 7 Temp. 4 (27)</option>
           <option value="c7s3">🏛️ Bóveda Cap. 7 Temp. 3 (25)</option>
         </select>
@@ -366,7 +365,7 @@
   </div>
 
   <!-- Scripts -->
-  <script src="db.js?v=c7ms.9"></script>
-  <script src="app.js?v=c7ms.9"></script>
+  <script src="db.js?v=c8s1.1"></script>
+  <script src="app.js?v=c8s1.1"></script>
 </body>
 </html>

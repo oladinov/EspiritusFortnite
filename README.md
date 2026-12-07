@@ -1,6 +1,6 @@
 # 🎮 Organizador de Espíritus de Fortnite (Sprite Locker)
 
-Herramienta diseñada para escuadrones de Fortnite (**Capítulo 7 — Minitemporada**, temática pirata) que permite comparar y organizar la cadena óptima de intercambio de espíritus (*sprites*) entre amigos. Incluye también la **Bóveda** con todo el roster anterior del Capítulo 7 Temporada 4.
+Herramienta diseñada para escuadrones de Fortnite (**Capítulo 8 — Temporada 1**) que permite comparar y organizar la cadena óptima de intercambio de espíritus (*sprites*) entre amigos. Incluye también la **Bóveda** con los rosters anteriores del Capítulo 7 Minitemporada y Capítulo 7 Temporada 4.
 
 ---
 
@@ -66,7 +66,7 @@ node compartir.mjs
 - [`style.css`](file:///d:/Oscar/repos/EspiritusFortnite/style.css): Estilos visuales con temática oscura de Fortnite.
 - [`app.js`](file:///d:/Oscar/repos/EspiritusFortnite/app.js): Lógica de la aplicación web y decodificación.
 - [`db.js`](file:///d:/Oscar/repos/EspiritusFortnite/db.js): Base de datos de espíritus para la web sin restricciones CORS.
-- [`sprites_db.json`](file:///d:/Oscar/repos/EspiritusFortnite/sprites_db.json): Datos de los 17 espíritus y 59 variantes activas de la Minitemporada del Capítulo 7 (`Normal`, `Maldito`, `Fortuna` y `Oro`), además de la Bóveda (`vault.c7s4`) con los 27 espíritus / 162 variantes de la Temporada 4.
+- [`sprites_db.json`](file:///d:/Oscar/repos/EspiritusFortnite/sprites_db.json): Datos de los 10 espíritus y 21 variantes activas del Capítulo 8 Temporada 1 (`Normal`, `Infinito` y `Out of Time`), además de la Bóveda (`vault.c7ms` con los 17 espíritus / 59 variantes de la Minitemporada del Cap. 7 y `vault.c7s4` con los 27 espíritus / 162 variantes de la Temporada 4).
 - [`compartir.py`](file:///d:/Oscar/repos/EspiritusFortnite/compartir.py): Script CLI en Python.
 - [`compartir.mjs`](file:///d:/Oscar/repos/EspiritusFortnite/compartir.mjs): Script CLI en Node.js.
 - [`abrir_app.bat`](file:///d:/Oscar/repos/EspiritusFortnite/abrir_app.bat): Lanzador rápido para Windows.
