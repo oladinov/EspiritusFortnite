@@ -179,7 +179,7 @@
   const STORAGE_KEY = "fortnite_sprites_players_c8s1_v1";
   const LOCKER_CACHE_STORAGE_KEY = "fortnite_sprites_lockers_cache_v1";
   const DEFAULT_AVATAR = (DB.sprites && DB.sprites.find(s => !s.isReturning)?.key) || (DB.sprites && DB.sprites[0]?.key) || "NOX";
-  const EMPTY_SHARE_CODE = "3.eyJvIjpbXX0";
+  const EMPTY_SHARE_CODE = "7.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
   function sanitizePlayerId(rawId, fallbackIndex = 1) {
     const cleaned = String(rawId || "").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
@@ -350,36 +350,38 @@
   }
 
   function encodeCollection(col) {
-    let activeKeySet = new Set((DB.cells || []).map(c => c.key));
+    let cells = DB.cells || [];
+    let numCells = cells.length;
+    let bytes = new Uint8Array(numCells);
+
     let owned = (col && col.owned) || {};
     let mastered = (col && col.mastered) || {};
     let lost = (col && col.lost) || {};
     let levels = (col && col.levels) || {};
 
-    let o = [];
-    let m = [];
-    let l = [];
-    let v = {};
+    let offsetMastered = numCells;
+    let offsetLost = numCells * 2;
+    let offsetLevels = numCells * 3;
 
-    for (let cell of (DB.cells || [])) {
-      let key = cell.key;
-      if (!activeKeySet.has(key)) continue;
+    for (let i = 0; i < numCells; i++) {
+      let key = cells[i].key;
       let isOwned = !!(owned[key] || mastered[key] || lost[key]);
-      if (isOwned) o.push(key);
-      if (mastered[key]) m.push(key);
-      if (lost[key]) l.push(key);
+      if (isOwned) setBit(bytes, i);
+      if (mastered[key]) setBit(bytes, offsetMastered + i);
+      if (lost[key]) setBit(bytes, offsetLost + i);
+
       if (isOwned && levels[key] && levels[key] > 1) {
-        v[key] = Math.min(5, Math.max(1, Math.round(levels[key])));
+        let lvlBits = Math.min(4, Math.max(0, levels[key] - 1));
+        for (let b = 0; b < 3; b++) {
+          if (lvlBits & (1 << b)) {
+            setBit(bytes, offsetLevels + i * 3 + b);
+          }
+        }
       }
     }
 
-    let payload = { o };
-    if (m.length) payload.m = m;
-    if (l.length) payload.l = l;
-    if (Object.keys(v).length) payload.v = v;
-
-    let bytes = new TextEncoder().encode(JSON.stringify(payload));
-    return `${getOwnBaseUrl()}#c=3.` + b64UrlEncode(bytes);
+    let ver = DB.shareVersion || "7";
+    return `${getOwnBaseUrl()}#c=${ver}.` + b64UrlEncode(bytes);
   }
 
   function decodeCollection(codeStr) {
@@ -390,31 +392,51 @@
 
     // Soporte para formato 3. (JSON en base64url usado por perfiles en vivo de Sprite Locker)
     if (codeStr.startsWith("3.")) {
-      let bytes = b64UrlDecode(codeStr.slice(2));
-      let jsonStr = new TextDecoder().decode(bytes);
-      let parsed = JSON.parse(jsonStr);
       let owned = {};
       let mastered = {};
       let lost = {};
       let levels = {};
       let vaultedOwned = {};
+      let rawPayload = codeStr.slice(2);
+      // Asegurar longitud válida para base64url incluso si un link viejo fue truncado
+      let trimmedB64 = rawPayload.slice(0, rawPayload.length - (rawPayload.length % 4 === 1 ? 1 : 0));
+      let jsonStr = "";
+      try {
+        let bytes = b64UrlDecode(trimmedB64);
+        jsonStr = new TextDecoder().decode(bytes);
+      } catch (_) {}
 
-      for (let k of (parsed.o || [])) {
-        if (activeKeySet.has(k)) owned[k] = true;
-        else vaultedOwned[k] = true;
+      let parsed = null;
+      try {
+        parsed = JSON.parse(jsonStr);
+      } catch (_) {
+        // Recuperación ante JSON truncado: rescatar todas las claves completas "SPRITE::VARIANT"
+        const matches = jsonStr.match(/"([A-Z0-9 .'-]+::[A-Z0-9_]+)"/g) || [];
+        for (let m of matches) {
+          const k = m.slice(1, -1);
+          if (activeKeySet.has(k)) owned[k] = true;
+          else vaultedOwned[k] = true;
+        }
       }
-      for (let k of (parsed.m || [])) {
-        if (activeKeySet.has(k)) { mastered[k] = true; owned[k] = true; }
-        else vaultedOwned[k] = true;
-      }
-      for (let k of (parsed.l || [])) {
-        if (activeKeySet.has(k)) { lost[k] = true; owned[k] = true; }
-        else vaultedOwned[k] = true;
-      }
-      if (parsed.v && typeof parsed.v === "object") {
-        for (let [k, v] of Object.entries(parsed.v)) {
-          if (owned[k] && typeof v === "number") {
-            levels[k] = Math.min(5, Math.max(1, Math.round(v)));
+
+      if (parsed && typeof parsed === "object") {
+        for (let k of (parsed.o || [])) {
+          if (activeKeySet.has(k)) owned[k] = true;
+          else vaultedOwned[k] = true;
+        }
+        for (let k of (parsed.m || [])) {
+          if (activeKeySet.has(k)) { mastered[k] = true; owned[k] = true; }
+          else vaultedOwned[k] = true;
+        }
+        for (let k of (parsed.l || [])) {
+          if (activeKeySet.has(k)) { lost[k] = true; owned[k] = true; }
+          else vaultedOwned[k] = true;
+        }
+        if (parsed.v && typeof parsed.v === "object") {
+          for (let [k, v] of Object.entries(parsed.v)) {
+            if (owned[k] && typeof v === "number") {
+              levels[k] = Math.min(5, Math.max(1, Math.round(v)));
+            }
           }
         }
       }
@@ -437,7 +459,7 @@
       };
     }
 
-    let version = DB.shareVersion || "6";
+    let version = DB.shareVersion || "7";
     let dataStr = codeStr;
     if (codeStr.includes(".")) {
       let parts = codeStr.split(".");
@@ -448,7 +470,7 @@
     let bytes = b64UrlDecode(dataStr);
 
     // Si es un código v4 (Cap. 7 Temp. 4 - En la Bóveda)
-    if (version === "4" || (version !== "5" && version !== "6" && bytes.length >= 80)) {
+    if (version === "4" || (!["5", "6", "7"].includes(version) && bytes.length >= 80)) {
       let v4Cells = DB.cells_v4_162 || (DB.vault && DB.vault.c7s4 ? DB.vault.c7s4.cells : []);
       if (bytes.length < 100 && DB.cells_v4_122) {
         v4Cells = DB.cells_v4_122;
@@ -523,9 +545,9 @@
       };
     }
 
-    // Enlaces bitpacked v6 de SpriteLocker (21 celdas de Cap. 8 Temp. 1)
-    let cells = DB.cells_v6_21 || DB.cells;
-    let layoutName = "v6_" + String(cells.length);
+    // v6 = enlaces bitpacked de SpriteLocker (21 celdas); v7 = catálogo híbrido activo (36 celdas)
+    let cells = (version === "6" && DB.cells_v6_21) ? DB.cells_v6_21 : DB.cells;
+    let layoutName = `v${version}_${cells.length}`;
     let numCells = cells.length;
 
     let owned = {};
