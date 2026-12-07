@@ -78,7 +78,7 @@ function decodeCollection(urlOrCode) {
     return { version, rawCode: clean, owned: {}, mastered: {}, lost: {}, levels: {}, ownedCount: 0, percentage: 0, totalCells: totalTarget };
   }
 
-  let cells = DB.cells;
+  let cells = DB.cells_v6_21 || DB.cells;
   let numCells = cells.length;
 
   let owned = {};

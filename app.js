@@ -9,13 +9,34 @@
     return;
   }
 
+  const I18N = window.I18N || {
+    getLang: () => "es",
+    setLang: () => {},
+    t: (k) => k,
+    spriteName: (o) => o?.spriteNameEs || o?.name_es || o?.spriteNameEn || o?.name_en || o?.key || "",
+    variantName: (o) => o?.variantNameEs || o?.name_es || o?.variantNameEn || o?.name_en || o?.key || "",
+    rarityName: (o) => o?.rarityEs || o?.rarity_es || o?.rarity || "",
+    seasonName: (v) => v?.seasonNameEs || v?.seasonNameEn || v?.season || "",
+    applyDomTranslations: () => {},
+    onChange: () => {}
+  };
+  const t = (key, vars) => I18N.t(key, vars);
+
   const SPIRIT_DISPLAY_ORDER = new Map((DB.sprites || []).map((s, idx) => [s.key, idx]));
   const VARIANT_DISPLAY_ORDER = new Map(
     (DB.variants && DB.variants.length ? DB.variants.map(v => v.key) : ["NORMAL", "INFINITE", "OUTOFTIME"])
       .map((k, idx) => [k, idx])
   );
 
+  function formatLockerNumber(num) {
+    if (typeof num !== "number" || !Number.isFinite(num)) return "";
+    return `#${String(num).padStart(3, "0")}`;
+  }
+
   function compareCellsDisplayOrder(a, b) {
+    const nA = typeof a.lockerNumber === "number" ? a.lockerNumber : 9999;
+    const nB = typeof b.lockerNumber === "number" ? b.lockerNumber : 9999;
+    if (nA !== nB) return nA - nB;
     const sA = SPIRIT_DISPLAY_ORDER.has(a.spriteKey) ? SPIRIT_DISPLAY_ORDER.get(a.spriteKey) : 999;
     const sB = SPIRIT_DISPLAY_ORDER.has(b.spriteKey) ? SPIRIT_DISPLAY_ORDER.get(b.spriteKey) : 999;
     if (sA !== sB) return sA - sB;
@@ -68,16 +89,16 @@
     const list = [];
     const seen = new Set();
 
-    // 1. Temporada actual (Cap. 8 Temp. 1)
+    // 1. Temporada actual (Cap. 8 Temp. 1 activos)
     (DB.sprites || []).forEach(s => {
       const normCell = (DB.cells || []).find(c => c.spriteKey === s.key && c.variantKey === 'NORMAL')
         || (DB.cells || []).find(c => c.spriteKey === s.key);
       const img = normCell?.imageUrl || (normCell?.image ? `https://spritelocker.com${normCell.image}` : '');
       list.push({
         key: s.key,
-        name: s.name_es || s.name_en || s.key,
+        name: I18N.spriteName(s),
         img,
-        season: "Cap. 8 Temp. 1 (Actual)",
+        season: t("seasonC8S1Short"),
         seasonKey: "c8s1"
       });
       seen.add(s.key);
@@ -93,9 +114,9 @@
         const img = normCell?.imageUrl || (normCell?.image ? `https://spritelocker.com${normCell.image}` : '');
         list.push({
           key: s.key,
-          name: s.name_es || s.name_en || s.key,
+          name: I18N.spriteName(s),
           img,
-          season: "Bóveda Cap. 7 (Minitemp.)",
+          season: t("seasonC7MSShort"),
           seasonKey: "c7ms"
         });
         seen.add(s.key);
@@ -112,9 +133,9 @@
         const img = normCell?.imageUrl || (normCell?.image ? `https://spritelocker.com${normCell.image}` : '');
         list.push({
           key: s.key,
-          name: s.name_es || s.name_en || s.key,
+          name: I18N.spriteName(s),
           img,
-          season: "Bóveda Cap. 7 (T4)",
+          season: t("seasonC7S4Short"),
           seasonKey: "c7s4"
         });
         seen.add(s.key);
@@ -122,11 +143,29 @@
     }
 
     // 4. Bóveda Cap. 7 Temp. 3
-    C7S3_AVATARS.forEach(s => {
-      if (seen.has(s.key)) return;
-      list.push(s);
-      seen.add(s.key);
-    });
+    const vaultC7S3 = DB.vault && DB.vault.c7s3 ? DB.vault.c7s3 : null;
+    if (vaultC7S3 && Array.isArray(vaultC7S3.sprites)) {
+      vaultC7S3.sprites.forEach(s => {
+        if (seen.has(s.key)) return;
+        const normCell = (vaultC7S3.cells || []).find(c => c.spriteKey === s.key && c.variantKey === 'NORMAL')
+          || (vaultC7S3.cells || []).find(c => c.spriteKey === s.key);
+        const img = normCell?.imageUrl || (normCell?.image ? `https://spritelocker.com${normCell.image}` : '');
+        list.push({
+          key: s.key,
+          name: I18N.spriteName(s),
+          img,
+          season: t("seasonC7S3Short"),
+          seasonKey: "c7s3"
+        });
+        seen.add(s.key);
+      });
+    } else {
+      C7S3_AVATARS.forEach(s => {
+        if (seen.has(s.key)) return;
+        list.push(s);
+        seen.add(s.key);
+      });
+    }
 
     return list;
   }
@@ -139,8 +178,8 @@
 
   const STORAGE_KEY = "fortnite_sprites_players_c8s1_v1";
   const LOCKER_CACHE_STORAGE_KEY = "fortnite_sprites_lockers_cache_v1";
-  const DEFAULT_AVATAR = (DB.sprites && DB.sprites[0] && DB.sprites[0].key) || "NOX";
-  const EMPTY_SHARE_CODE = `${DB.shareVersion || "6"}.AAAAAAAAAAAAAAAAAAAAAAAAAAAA`;
+  const DEFAULT_AVATAR = (DB.sprites && DB.sprites.find(s => !s.isReturning)?.key) || (DB.sprites && DB.sprites[0]?.key) || "NOX";
+  const EMPTY_SHARE_CODE = "3.eyJvIjpbXX0";
 
   function sanitizePlayerId(rawId, fallbackIndex = 1) {
     const cleaned = String(rawId || "").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
@@ -311,45 +350,43 @@
   }
 
   function encodeCollection(col) {
-    let cells = DB.cells;
-    let numCells = cells.length;
-    let bytes = new Uint8Array(numCells);
-
+    let activeKeySet = new Set((DB.cells || []).map(c => c.key));
     let owned = (col && col.owned) || {};
     let mastered = (col && col.mastered) || {};
     let lost = (col && col.lost) || {};
     let levels = (col && col.levels) || {};
 
-    let offsetMastered = numCells;
-    let offsetLost = numCells * 2;
-    let offsetLevels = numCells * 3;
+    let o = [];
+    let m = [];
+    let l = [];
+    let v = {};
 
-    for (let i = 0; i < numCells; i++) {
-      let key = cells[i].key;
+    for (let cell of (DB.cells || [])) {
+      let key = cell.key;
+      if (!activeKeySet.has(key)) continue;
       let isOwned = !!(owned[key] || mastered[key] || lost[key]);
-      if (isOwned) setBit(bytes, i);
-      if (mastered[key]) setBit(bytes, offsetMastered + i);
-      if (lost[key]) setBit(bytes, offsetLost + i);
-
+      if (isOwned) o.push(key);
+      if (mastered[key]) m.push(key);
+      if (lost[key]) l.push(key);
       if (isOwned && levels[key] && levels[key] > 1) {
-        let lvlBits = Math.min(4, Math.max(0, levels[key] - 1));
-        for (let b = 0; b < 3; b++) {
-          if (lvlBits & (1 << b)) {
-            setBit(bytes, offsetLevels + i * 3 + b);
-          }
-        }
+        v[key] = Math.min(5, Math.max(1, Math.round(levels[key])));
       }
     }
 
-    let ver = DB.shareVersion || "6";
-    return `${getOwnBaseUrl()}#c=${ver}.` + b64UrlEncode(bytes);
+    let payload = { o };
+    if (m.length) payload.m = m;
+    if (l.length) payload.l = l;
+    if (Object.keys(v).length) payload.v = v;
+
+    let bytes = new TextEncoder().encode(JSON.stringify(payload));
+    return `${getOwnBaseUrl()}#c=3.` + b64UrlEncode(bytes);
   }
 
   function decodeCollection(codeStr) {
     if (!codeStr) throw new Error("Código vacío");
 
     let activeKeySet = new Set((DB.cells || []).map(c => c.key));
-    let totalTarget = DB.totalCells || (DB.cells ? DB.cells.length : 21);
+    let totalTarget = DB.totalCells || (DB.cells ? DB.cells.length : 36);
 
     // Soporte para formato 3. (JSON en base64url usado por perfiles en vivo de Sprite Locker)
     if (codeStr.startsWith("3.")) {
@@ -486,9 +523,9 @@
       };
     }
 
-    // Diseño de celdas de la temporada actual (v6 - Cap. 8 Temp. 1): 21 celdas
-    let cells = DB.cells;
-    let layoutName = String(cells.length);
+    // Enlaces bitpacked v6 de SpriteLocker (21 celdas de Cap. 8 Temp. 1)
+    let cells = DB.cells_v6_21 || DB.cells;
+    let layoutName = "v6_" + String(cells.length);
     let numCells = cells.length;
 
     let owned = {};
@@ -502,6 +539,7 @@
 
     for (let i = 0; i < numCells; i++) {
       let key = cells[i].key;
+      if (!activeKeySet.has(key)) continue;
       let isOwned = getBit(bytes, i);
       let isMastered = getBit(bytes, offsetMastered + i);
       let isLost = getBit(bytes, offsetLost + i);
@@ -1604,18 +1642,83 @@
     }, 550);
   }
 
+  function populateActiveFilterSelects() {
+    const cells = DB.cells || [];
+    const total = cells.length;
+    const currentCount = cells.filter(c => !c.isReturning).length;
+    const returningCount = cells.filter(c => c.isReturning).length;
+
+    const variantCounts = new Map();
+    cells.forEach(c => variantCounts.set(c.variantKey, (variantCounts.get(c.variantKey) || 0) + 1));
+
+    const variantOptionsHtml = `
+      <option value="all">${escapeHtml(t("variantsAll", { n: total }))}</option>
+      ${(DB.variants || [])
+        .filter(v => variantCounts.has(v.key))
+        .map(v => `<option value="${escapeHtml(v.key)}">${escapeHtml(I18N.variantName(v))} (${variantCounts.get(v.key)})</option>`)
+        .join("")}
+    `;
+
+    const originOptionsHtml = `
+      <option value="all">${escapeHtml(t("originAll", { n: total }))}</option>
+      <option value="current">${escapeHtml(t("originCurrent", { n: currentCount }))}</option>
+      <option value="returning">${escapeHtml(t("originReturning", { n: returningCount }))}</option>
+    `;
+
+    ["personalOriginFilter", "lockerOriginFilter"].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const prev = el.value || "all";
+      el.innerHTML = originOptionsHtml;
+      el.value = ["all", "current", "returning"].includes(prev) ? prev : "all";
+    });
+
+    ["personalVariantFilter", "lockerVariantFilter"].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const prev = el.value || "all";
+      el.innerHTML = variantOptionsHtml;
+      el.value = (prev === "all" || variantCounts.has(prev)) ? prev : "all";
+    });
+
+    ["personalStatusFilter", "lockerStatusFilter"].forEach(id => {
+      const el = document.getElementById(id);
+      const firstOpt = el?.querySelector('option[value="all"]');
+      if (firstOpt) firstOpt.textContent = t("statusAll", { n: total });
+    });
+
+    const avatarFilter = document.getElementById("avatarSeasonFilter");
+    if (avatarFilter) {
+      const catalog = getAvatarCatalog();
+      const countBySeason = (sk) => catalog.filter(a => a.seasonKey === sk).length;
+      const prev = avatarFilter.value || "all";
+      avatarFilter.innerHTML = `
+        <option value="all">${escapeHtml(t("avatarSeasonAll", { n: catalog.length }))}</option>
+        <option value="c8s1">${escapeHtml(t("avatarSeasonC8S1", { n: countBySeason("c8s1") }))}</option>
+        <option value="c7ms">${escapeHtml(t("avatarSeasonC7MS", { n: countBySeason("c7ms") }))}</option>
+        <option value="c7s4">${escapeHtml(t("avatarSeasonC7S4", { n: countBySeason("c7s4") }))}</option>
+        <option value="c7s3">${escapeHtml(t("avatarSeasonC7S3", { n: countBySeason("c7s3") }))}</option>
+      `;
+      avatarFilter.value = ["all", "c8s1", "c7ms", "c7s4", "c7s3"].includes(prev) ? prev : "all";
+    }
+  }
+
   function getFilteredPersonalCells() {
     const searchVal = normalizeSearchText((document.getElementById("personalSearchInput")?.value || "").trim());
+    const originVal = document.getElementById("personalOriginFilter")?.value || "all";
     const variantVal = document.getElementById("personalVariantFilter")?.value || "all";
     const statusVal = document.getElementById("personalStatusFilter")?.value || "all";
 
     return DB.cells.filter(cell => {
+      if (originVal === "current" && cell.isReturning) return false;
+      if (originVal === "returning" && !cell.isReturning) return false;
       if (variantVal !== "all" && cell.variantKey !== variantVal) return false;
       const isOwned = !!personalViewState.owned[cell.key];
       if (statusVal === "owned" && !isOwned) return false;
       if (statusVal === "missing" && isOwned) return false;
       if (searchVal) {
-        const haystack = normalizeSearchText(`${cell.spriteNameEs} ${cell.spriteNameEn} ${cell.variantNameEs} ${cell.variantNameEn} ${cell.rarityEs}`);
+        const numStr = formatLockerNumber(cell.lockerNumber);
+        const haystack = normalizeSearchText(`${numStr} ${cell.lockerNumber || ""} ${cell.spriteNameEs} ${cell.spriteNameEn} ${cell.variantNameEs} ${cell.variantNameEn} ${cell.rarityEs} ${cell.rarity} ${cell.originBadge || ""} ${cell.isReturning ? "boveda vault" : "actual current"}`);
         if (!haystack.includes(searchVal)) return false;
       }
       return true;
@@ -1632,16 +1735,25 @@
   function renderSpriteToggleCard(cell, isOwned, imgSizePx = 56) {
     const rarityColor = RARITY_COLORS[cell.rarity] || '#fff';
     const imgSrc = cell.imageUrl || (cell.image ? `https://spritelocker.com${cell.image}` : '');
+    const sName = I18N.spriteName(cell);
+    const vName = I18N.variantName(cell);
+    const numLabel = formatLockerNumber(cell.lockerNumber);
+    const numHtml = numLabel ? `<span class="sprite-locker-num">${numLabel}</span>` : "";
+    const returningHtml = cell.isReturning
+      ? `<span class="sprite-returning-pill" title="${escapeHtml(t("returningTooltip", { season: cell.originSeasonLabel || "Vault" }))}">↩️ ${escapeHtml(cell.originBadge || "Vault")}</span>`
+      : "";
     return `
       <button type="button" class="locker-cell-card ${isOwned ? 'is-owned' : ''}" data-key="${escapeHtml(cell.key)}" style="border-bottom: 3px solid ${rarityColor};" aria-pressed="${isOwned ? 'true' : 'false'}">
-        <span class="locker-cell-status">${isOwned ? '✅ TIENE' : '❌ FALTA'}</span>
+        ${numHtml}
+        <span class="locker-cell-status">${isOwned ? t("ownedBadge") : t("missingBadge")}</span>
         <div class="spirit-img-wrap" style="width: ${imgSizePx}px; height: ${imgSizePx}px; margin-top: 0.5rem;">
-          <img src="${imgSrc}" alt="${escapeHtml(cell.spriteNameEs)}" class="spirit-img" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true; if (this.nextElementSibling) this.nextElementSibling.hidden=false;">
+          <img src="${imgSrc}" alt="${escapeHtml(sName)}" class="spirit-img" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true; if (this.nextElementSibling) this.nextElementSibling.hidden=false;">
           <span class="spirit-img-fallback" aria-hidden="true" hidden>👻</span>
         </div>
-        <div class="spirit-name" title="${escapeHtml(cell.spriteNameEs)}">${escapeHtml(cell.spriteNameEs)}</div>
+        <div class="spirit-name" title="${escapeHtml(sName)}">${escapeHtml(sName)}</div>
         <div class="spirit-tags" style="margin-bottom: 0;">
-          <span class="variant-pill" style="border-color: ${rarityColor}; color: #eaf4ff;">${escapeHtml(cell.variantNameEs)}</span>
+          <span class="variant-pill" style="border-color: ${rarityColor}; color: #eaf4ff;">${escapeHtml(vName)}</span>
+          ${returningHtml}
         </div>
       </button>
     `;
@@ -2051,6 +2163,20 @@
     const input = document.getElementById("playerLinkModalInput");
     if (input) input.value = personalLink;
 
+    const vaultedBanner = document.getElementById("playerLinkVaultedBanner");
+    const vaultedText = document.getElementById("playerLinkVaultedText");
+    if (vaultedBanner && vaultedText) {
+      if (player.data?.isVaultedLink) {
+        const label = player.data.vaultedSeasonLabel || (I18N.getLang() === "en" ? "previous season" : "temporada anterior");
+        const count = player.data.vaultedCount || 0;
+        const total = player.data.vaultedTotal || "?";
+        vaultedText.textContent = t("vaultedModalNote", { season: label, count, total });
+        vaultedBanner.hidden = false;
+      } else {
+        vaultedBanner.hidden = true;
+      }
+    }
+
     const dialog = document.getElementById("playerLinkDialog");
     if (dialog && typeof dialog.showModal === "function") {
       dialog.showModal();
@@ -2069,9 +2195,13 @@
 
       const count = player.data ? player.data.ownedCount : 0;
       const pct = player.data ? player.data.percentage : 0;
-      const totalC = player.data?.totalCells || DB.totalCells || 59;
+      const totalC = player.data?.totalCells || DB.totalCells || 36;
       const vaultedNote = player.data?.isVaultedLink
-        ? `⚠️ Enlace de ${player.data.vaultedSeasonLabel || "temporada anterior"} (Bóveda: ${player.data.vaultedCount}/${player.data.vaultedTotal || "?"}). Actualiza el link para Cap. 8 Temp. 1.`
+        ? t("vaultedCardNote", {
+            season: player.data.vaultedSeasonLabel || (I18N.getLang() === "en" ? "previous season" : "temporada anterior"),
+            count: player.data.vaultedCount,
+            total: player.data.vaultedTotal || "?"
+          })
         : "";
 
       const isDefaultPlaceholderName = /^Jugador\s*\d*$/i.test(String(player.name || "").trim());
@@ -2082,17 +2212,17 @@
       card.innerHTML = `
         <div class="player-card-header">
           <div class="player-identity-group">
-            <button type="button" class="player-avatar-btn btn-change-avatar" data-id="${safePid}" title="Cambiar avatar de ${escapeHtml(player.name)}">
+            <button type="button" class="player-avatar-btn btn-change-avatar" data-id="${safePid}" title="${escapeHtml(player.name)}">
               ${avatarInfo?.img ? `<img src="${escapeHtml(avatarInfo.img)}" alt="${escapeHtml(avatarInfo.name)}" class="player-avatar-img" referrerpolicy="no-referrer">` : `<span class="player-avatar-fallback">👻</span>`}
               <span class="player-avatar-edit-badge" aria-hidden="true">✏️</span>
             </button>
             <div class="player-name-wrapper">
-              <label for="name_input_${safePid}" class="visually-hidden">Nombre del jugador</label>
-              <input type="text" id="name_input_${safePid}" class="player-name-input" value="${escapeHtml(player.name)}" placeholder="Escribe tu nombre" data-id="${safePid}" autocorrect="off" autocapitalize="off" spellcheck="false">
-              ${isDefaultPlaceholderName ? `<div class="player-name-hint-ribbon">✍️ Haz clic para poner tu nombre</div>` : ''}
+              <label for="name_input_${safePid}" class="visually-hidden">${escapeHtml(t("playerNameLabel"))}</label>
+              <input type="text" id="name_input_${safePid}" class="player-name-input" value="${escapeHtml(player.name)}" placeholder="${escapeHtml(t("playerNamePlaceholder"))}" data-id="${safePid}" autocorrect="off" autocapitalize="off" spellcheck="false">
+              ${isDefaultPlaceholderName ? `<div class="player-name-hint-ribbon">✍️ ${escapeHtml(t("playerNamePlaceholder"))}</div>` : ''}
               <div class="player-header-badges">
                 ${player.changeBadge ? `<span class="badge-change">${escapeHtml(player.changeBadge)}</span>` : ''}
-                <span class="player-stats-badge stats-badge-${safePid}">${player.error ? '⚠️ Sin Link' : `${count}/${totalC} (${pct}%)`}</span>
+                <span class="player-stats-badge stats-badge-${safePid}">${player.error ? escapeHtml(t("noLinkBadge")) : `${count}/${totalC} (${pct}%)`}</span>
               </div>
             </div>
           </div>
@@ -2103,11 +2233,11 @@
           </div>
         </div>
         <div class="player-card-actions-row">
-          <button type="button" class="btn btn-edit-locker btn-open-locker" data-id="${safePid}" title="Abrir y editar el casillero de espíritus">
-            <span>✏️ Editar Casillero</span>
+          <button type="button" class="btn btn-edit-locker btn-open-locker" data-id="${safePid}">
+            <span>${escapeHtml(t("editLockerBtn"))}</span>
           </button>
-          <button type="button" class="btn btn-secondary btn-sm btn-link-cta" data-id="${safePid}" title="Compartir o vincular link personal y opciones de jugador">
-            🔗 Vincular
+          <button type="button" class="btn btn-secondary btn-sm btn-link-cta" data-id="${safePid}">
+            ${escapeHtml(t("linkBtn"))}
           </button>
         </div>
         <div class="player-meta-row" ${statusNote ? '' : 'hidden'}><span class="error-msg-${safePid}" style="color: ${player.error ? '#ff8585' : '#ffd070'};">${statusNote}</span></div>
@@ -2160,7 +2290,7 @@
 
     const badge = card.querySelector(".player-stats-badge");
     if (badge) {
-      badge.textContent = player.error ? "⚠️ Sin Link" : `${count}/${player.data?.totalCells || DB.totalCells || 59} (${pct}%)`;
+      badge.textContent = player.error ? t("noLinkBadge") : `${count}/${player.data?.totalCells || DB.totalCells || 36} (${pct}%)`;
     }
 
     const badgesWrap = card.querySelector(".player-header-badges");
@@ -2191,7 +2321,11 @@
     const errMsg = card.querySelector(`[class^="error-msg-"]`);
     if (errMsg) {
       const vaultedNote = player.data?.isVaultedLink
-        ? `⚠️ Enlace de ${player.data.vaultedSeasonLabel || "temporada anterior"} (Bóveda: ${player.data.vaultedCount}/${player.data.vaultedTotal || "?"}). Actualiza el link para Cap. 8 Temp. 1.`
+        ? t("vaultedCardNote", {
+            season: player.data.vaultedSeasonLabel || (I18N.getLang() === "en" ? "previous season" : "temporada anterior"),
+            count: player.data.vaultedCount,
+            total: player.data.vaultedTotal || "?"
+          })
         : "";
       const noteText = player.error ? player.error : vaultedNote;
       errMsg.style.color = player.error ? "#ff8585" : "#ffd070";
@@ -2227,9 +2361,9 @@
     if (validPlayers.length < 2) {
       elMainContent.innerHTML = `
         <div class="panel" style="text-align: center; padding: 2.5rem;">
-          <h3 style="color: #ffd070; margin-bottom: 0.5rem;">⚠️ Se necesitan al menos 2 jugadores con enlaces válidos</h3>
+          <h3 style="color: #ffd070; margin-bottom: 0.5rem;">${escapeHtml(t("needTwoPlayersTitle"))}</h3>
           <p style="color: var(--text-secondary); font-size: 0.9rem;">
-            Añade a otro jugador o usa el botón <strong>📥 Entrar con Link Personal</strong> para calcular la fila de intercambios.
+            ${t("needTwoPlayersDescHtml")}
           </p>
         </div>
       `;
@@ -2251,21 +2385,21 @@
       <div class="panel">
         <div class="panel-header">
           <div>
-            <div class="panel-title">🤝 Fila Principal de Compartir (Cascada de Mayor a Menor)</div>
-            <div class="panel-desc">Organiza a los jugadores de mayor a menor y calcula la fila de entregas paso a paso.</div>
+            <div class="panel-title">${escapeHtml(t("chainTitle"))}</div>
+            <div class="panel-desc">${escapeHtml(t("chainDesc"))}</div>
           </div>
           <div class="chain-header-actions">
-            <button type="button" class="btn btn-secondary btn-sm" id="btnCopyChainPlan">📋 Copiar Plan de Intercambio</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCopyChainPlan">${escapeHtml(t("copyChainPlan"))}</button>
           </div>
         </div>
 
         <div style="margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;">
-          <span style="font-size: 0.82rem; font-weight: 800; color: var(--text-secondary); text-transform: uppercase;">Orden de la sala:</span>
+          <span style="font-size: 0.82rem; font-weight: 800; color: var(--text-secondary); text-transform: uppercase;">${escapeHtml(t("roomOrderLabel"))}</span>
           ${players.map((p, idx) => `
             <div class="chain-player-tag" style="border-color: ${idx === 0 ? '#ffd070' : 'rgba(120, 170, 255, 0.4)'};">
               <span>${idx === 0 ? '👑' : `${idx + 1}º`}</span>
               <strong>${escapeHtml(p.name)}</strong>
-              <span style="color: var(--accent-cyan); font-size: 0.75rem;">(${p.data.ownedCount}/${p.data.totalCells || DB.totalCells || 59})</span>
+              <span style="color: var(--accent-cyan); font-size: 0.75rem;">(${p.data.ownedCount}/${p.data.totalCells || DB.totalCells || 36})</span>
             </div>
           `).join('<span style="color: var(--text-muted);">➜</span>')}
         </div>
@@ -2291,14 +2425,14 @@
               <span class="chain-player-tag recipient">${escapeHtml(recipient.name)} (${recipient.data.ownedCount})</span>
             </div>
             <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-secondary);">
-              Paso ${i + 1} de ${players.length - 1}
+              ${escapeHtml(t("stepOf", { step: i + 1, total: players.length - 1 }))}
             </div>
           </div>
 
           <div class="chain-step-body">
             <div class="substep-title">
-              <span>🎁 <strong>${escapeHtml(donor.name)}</strong> le pasa a <strong>${escapeHtml(recipient.name)}</strong>:</span>
-              <span class="substep-count">${gives.length} espíritus · 💨 ${dustGives} polvo total</span>
+              <span>${t("givesTo", { donor: escapeHtml(donor.name), recipient: escapeHtml(recipient.name) })}</span>
+              <span class="substep-count">${escapeHtml(t("spritesDustTotal", { count: gives.length, dust: dustGives }))}</span>
             </div>
 
             ${gives.length > 0 ? `
@@ -2307,15 +2441,15 @@
               </div>
             ` : `
               <div style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">
-                ¡${escapeHtml(recipient.name)} ya tiene todos los espíritus que posee ${escapeHtml(donor.name)}!
+                ${escapeHtml(t("alreadyHasAll", { recipient: recipient.name, donor: donor.name }))}
               </div>
             `}
 
             ${returns.length > 0 ? `
               <div class="return-box">
                 <div class="return-title">
-                  <span>🔄 Intercambio de vuelta: <strong>${escapeHtml(recipient.name)}</strong> tiene ${returns.length} espíritus que le faltan a <strong>${escapeHtml(donor.name)}</strong></span>
-                  <span style="font-size: 0.78rem; font-weight: normal; margin-left: auto;">(💨 ${dustReturns} polvo)</span>
+                  <span>${t("returnTradeTitle", { recipient: escapeHtml(recipient.name), count: returns.length, donor: escapeHtml(donor.name) })}</span>
+                  <span style="font-size: 0.78rem; font-weight: normal; margin-left: auto;">${escapeHtml(t("dustParen", { dust: dustReturns }))}</span>
                 </div>
                 <div class="spirits-grid" style="margin-bottom: 0;">
                   ${returns.map(c => renderSpiritItem(c, { donor: recipient, recipient: donor })).join("")}
@@ -2359,44 +2493,44 @@
       <div class="panel">
         <div class="panel-header">
           <div>
-            <div class="panel-title">⚔️ Comparador 1 vs 1</div>
-            <div class="panel-desc">Compara directamente dos jugadores para coordinar un intercambio bilateral.</div>
+            <div class="panel-title">${escapeHtml(t("versusTitle"))}</div>
+            <div class="panel-desc">${escapeHtml(t("versusDesc"))}</div>
           </div>
         </div>
 
         <div class="versus-selectors">
           <select id="selVersusA" class="versus-select">
-            ${players.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === pA.id ? 'selected' : ''}>${escapeHtml(p.name)} (${p.data.ownedCount}/${p.data.totalCells || DB.totalCells || 59})</option>`).join("")}
+            ${players.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === pA.id ? 'selected' : ''}>${escapeHtml(p.name)} (${p.data.ownedCount}/${p.data.totalCells || DB.totalCells || 36})</option>`).join("")}
           </select>
           <div class="versus-badge">VS</div>
           <select id="selVersusB" class="versus-select">
-            ${players.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === pB.id ? 'selected' : ''}>${escapeHtml(p.name)} (${p.data.ownedCount}/${p.data.totalCells || DB.totalCells || 59})</option>`).join("")}
+            ${players.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === pB.id ? 'selected' : ''}>${escapeHtml(p.name)} (${p.data.ownedCount}/${p.data.totalCells || DB.totalCells || 36})</option>`).join("")}
           </select>
         </div>
 
         <div class="versus-columns">
           <div class="panel" style="background: rgba(6, 11, 32, 0.9);">
             <div class="substep-title" style="color: #ffd070;">
-              <span>🎁 ${escapeHtml(pA.name)} tiene ➜ ${escapeHtml(pB.name)} necesita</span>
-              <span class="substep-count">${aGivesB.length} espíritus · 💨 ${dustA} polvo</span>
+              <span>${escapeHtml(t("hasNeeds", { a: pA.name, b: pB.name }))}</span>
+              <span class="substep-count">${escapeHtml(t("spritesDustShort", { count: aGivesB.length, dust: dustA }))}</span>
             </div>
             ${aGivesB.length > 0 ? `
               <div class="spirits-grid">
                 ${aGivesB.map(c => renderSpiritItem(c, { donor: pA, recipient: pB })).join("")}
               </div>
-            ` : `<p style="color: var(--text-muted); font-size: 0.85rem;">Ninguno.</p>`}
+            ` : `<p style="color: var(--text-muted); font-size: 0.85rem;">${escapeHtml(t("none"))}</p>`}
           </div>
 
           <div class="panel" style="background: rgba(6, 11, 32, 0.9);">
             <div class="substep-title" style="color: var(--accent-cyan);">
-              <span>🎁 ${escapeHtml(pB.name)} tiene ➜ ${escapeHtml(pA.name)} necesita</span>
-              <span class="substep-count">${bGivesA.length} espíritus · 💨 ${dustB} polvo</span>
+              <span>${escapeHtml(t("hasNeeds", { a: pB.name, b: pA.name }))}</span>
+              <span class="substep-count">${escapeHtml(t("spritesDustShort", { count: bGivesA.length, dust: dustB }))}</span>
             </div>
             ${bGivesA.length > 0 ? `
               <div class="spirits-grid">
                 ${bGivesA.map(c => renderSpiritItem(c, { donor: pB, recipient: pA })).join("")}
               </div>
-            ` : `<p style="color: var(--text-muted); font-size: 0.85rem;">Ninguno.</p>`}
+            ` : `<p style="color: var(--text-muted); font-size: 0.85rem;">${escapeHtml(t("none"))}</p>`}
           </div>
         </div>
       </div>
@@ -2445,8 +2579,8 @@
       <div class="panel">
         <div class="panel-header">
           <div>
-            <div class="panel-title">🔍 Espíritus Faltantes del Escuadrón (${missingList.length} en total)</div>
-            <div class="panel-desc">Ningún jugador de la sala tiene estos espíritus aún. ¡Búsquenlos juntos en cofres!</div>
+            <div class="panel-title">${escapeHtml(t("missingTitle", { count: missingList.length }))}</div>
+            <div class="panel-desc">${escapeHtml(t("missingDesc"))}</div>
           </div>
         </div>
 
@@ -2456,8 +2590,8 @@
           </div>
         ` : `
           <div style="text-align: center; padding: 2rem; color: #3fe06b;">
-            <h2>🎉 ¡Felicidades!</h2>
-            <p>Entre todos los jugadores de la sala tienen el 100% de la colección cubierta.</p>
+            <h2>${escapeHtml(t("congratsTitle"))}</h2>
+            <p>${escapeHtml(t("congratsDesc"))}</p>
           </div>
         `}
       </div>
@@ -2466,10 +2600,10 @@
     elMainContent.innerHTML = html;
   }
 
-  // --- TAB 5: BÓVEDA (TEMPORADAS ANTERIORES: C7MS, C7S4) ---
+  // --- TAB 5: BÓVEDA (TEMPORADAS ANTERIORES: C7MS, C7S4, C7S3) ---
   function renderVaultTab() {
     const vaultMap = DB.vault || {};
-    const vaultOrder = ["c7ms", "c7s4", ...Object.keys(vaultMap).filter(k => k !== "c7ms" && k !== "c7s4")];
+    const vaultOrder = ["c7ms", "c7s4", "c7s3", ...Object.keys(vaultMap).filter(k => !["c7ms", "c7s4", "c7s3"].includes(k))];
     const availableKeys = vaultOrder.filter(k => vaultMap[k] && Array.isArray(vaultMap[k].cells));
     const defaultSeasonKey = availableKeys[0] || "c7ms";
     if (!state.vaultSeason || !vaultMap[state.vaultSeason]) {
@@ -2479,6 +2613,7 @@
     const activeVault = vaultMap[state.vaultSeason] || {
       season: state.vaultSeason,
       seasonNameEs: "Temporada anterior (En la Bóveda)",
+      seasonNameEn: "Previous Season (Vaulted)",
       sprites: [],
       variants: [],
       cells: []
@@ -2494,35 +2629,35 @@
 
     const variantOptionsHtml = vaultVariants
       .filter(v => variantCounts.has(v.key))
-      .map(v => `<option value="${escapeHtml(v.key)}">${escapeHtml(v.name_es || v.name_en || v.key)} (${variantCounts.get(v.key)})</option>`)
+      .map(v => `<option value="${escapeHtml(v.key)}">${escapeHtml(I18N.variantName(v))} (${variantCounts.get(v.key)})</option>`)
       .join("");
 
     const seasonOptionsHtml = availableKeys.map(k => {
       const v = vaultMap[k];
-      const label = (v.seasonNameEs || k).replace(/\s*\(En la Bóveda\)\s*/i, "");
+      const label = I18N.seasonName(v);
       const countSprites = (v.sprites || []).length;
       const countCells = (v.cells || []).length;
-      return `<option value="${escapeHtml(k)}" ${k === state.vaultSeason ? "selected" : ""}>🗄️ ${escapeHtml(label)} (${countSprites} esp. · ${countCells} var.)</option>`;
+      return `<option value="${escapeHtml(k)}" ${k === state.vaultSeason ? "selected" : ""}>${escapeHtml(t("vaultSeasonOption", { label, sprites: countSprites, cells: countCells }))}</option>`;
     }).join("");
 
-    const titleClean = (activeVault.seasonNameEs || state.vaultSeason).replace(/\s*\(En la Bóveda\)\s*/i, "");
+    const titleClean = I18N.seasonName(activeVault);
 
     let html = `
       <div class="panel">
         <div class="panel-header">
           <div>
-            <div class="panel-title">🗄️ Bóveda de Espíritus — ${escapeHtml(titleClean)} (${vaultSprites.length} espíritus · ${vaultCells.length} variantes)</div>
-            <div class="panel-desc">Roster completo de temporadas anteriores conservado en la bóveda. Cambia de temporada para consultar cualquier catálogo anterior.</div>
+            <div class="panel-title">${escapeHtml(t("vaultTitle", { season: titleClean, sprites: vaultSprites.length, cells: vaultCells.length }))}</div>
+            <div class="panel-desc">${escapeHtml(t("vaultDesc"))}</div>
           </div>
         </div>
 
         <div class="locker-filters-row" style="margin-bottom: 1.2rem;">
-          <select id="vaultSeasonSelect" class="locker-filter-select" aria-label="Seleccionar temporada en la bóveda">
+          <select id="vaultSeasonSelect" class="locker-filter-select" aria-label="Vault season">
             ${seasonOptionsHtml}
           </select>
-          <input type="search" id="vaultSearchInput" class="locker-filter-input" placeholder="🔎 Buscar en la bóveda (ej. Bananin, Plumitas, Arbusto, Klombo, Sonic)...">
+          <input type="search" id="vaultSearchInput" class="locker-filter-input" placeholder="${escapeHtml(t("vaultSearchPlaceholder"))}">
           <select id="vaultVariantFilter" class="locker-filter-select">
-            <option value="all">🎨 Todas las variantes (${vaultCells.length})</option>
+            <option value="all">${escapeHtml(t("variantsAll", { n: vaultCells.length }))}</option>
             ${variantOptionsHtml}
           </select>
         </div>
@@ -2542,14 +2677,14 @@
       const filtered = vaultCells.filter(c => {
         if (vFilter !== "all" && c.variantKey !== vFilter) return false;
         if (q) {
-          const hay = normalizeSearchText(`${c.spriteNameEs} ${c.spriteNameEn} ${c.variantNameEs} ${c.variantNameEn} ${c.rarityEs}`);
+          const hay = normalizeSearchText(`${c.spriteNameEs} ${c.spriteNameEn} ${c.variantNameEs} ${c.variantNameEn} ${c.rarityEs} ${c.rarity}`);
           if (!hay.includes(q)) return false;
         }
         return true;
       });
 
       if (filtered.length === 0) {
-        grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 2rem; color: var(--text-muted);">No se encontraron espíritus en la bóveda con ese filtro.</div>`;
+        grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 2rem; color: var(--text-muted);">${escapeHtml(t("noVaultSpritesMatch"))}</div>`;
         return;
       }
 
@@ -2575,6 +2710,9 @@
     };
     const rarityColor = rarityColors[cell.rarity] || '#fff';
     const imgSrc = cell.imageUrl || (cell.image ? `https://spritelocker.com${cell.image}` : '');
+    const sName = I18N.spriteName(cell);
+    const vName = I18N.variantName(cell);
+    const rName = I18N.rarityName(cell);
 
     let actionsHtml = "";
     if (context && context.recipient) {
@@ -2583,8 +2721,8 @@
       const safeKey = escapeHtml(cell.key);
       actionsHtml = `
         <div class="spirit-quick-actions">
-          <button type="button" class="btn-spirit-action" data-deliver-recipient="${recId}" data-deliver-key="${safeKey}" title="Marca que ${recName} ya recibió o ya tenía este espíritu">
-            ✅ Ya lo tiene ${recName}
+          <button type="button" class="btn-spirit-action" data-deliver-recipient="${recId}" data-deliver-key="${safeKey}">
+            ${escapeHtml(t("alreadyHasAction", { name: context.recipient.name }))}
           </button>
         </div>
       `;
@@ -2593,25 +2731,33 @@
       const safeKey = escapeHtml(cell.key);
       actionsHtml = `
         <div class="spirit-quick-actions">
-          <button type="button" class="btn-spirit-action secondary" data-deliver-recipient="${escapeHtml(firstPlayer.id)}" data-deliver-key="${safeKey}" title="Añadir este espíritu a ${escapeHtml(firstPlayer.name)}">
-            ➕ Lo consiguió ${escapeHtml(firstPlayer.name)}
+          <button type="button" class="btn-spirit-action secondary" data-deliver-recipient="${escapeHtml(firstPlayer.id)}" data-deliver-key="${safeKey}">
+            ${escapeHtml(t("gotItAction", { name: firstPlayer.name }))}
           </button>
         </div>
       `;
     }
 
+    const numLabel = formatLockerNumber(cell.lockerNumber);
+    const numHtml = numLabel ? `<span class="sprite-locker-num">${numLabel}</span>` : "";
+    const returningHtml = cell.isReturning
+      ? `<span class="sprite-returning-pill" title="${escapeHtml(t("returningTooltip", { season: cell.originSeasonLabel || "Vault" }))}">↩️ ${escapeHtml(cell.originBadge || "Vault")}</span>`
+      : "";
+
     return `
       <div class="spirit-item" style="border-left: 3px solid ${rarityColor};">
+        ${numHtml}
         <div class="spirit-img-wrap">
-          <img src="${imgSrc}" alt="${escapeHtml(cell.spriteNameEs)}" class="spirit-img" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true; if (this.nextElementSibling) this.nextElementSibling.hidden=false;">
+          <img src="${imgSrc}" alt="${escapeHtml(sName)}" class="spirit-img" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true; if (this.nextElementSibling) this.nextElementSibling.hidden=false;">
           <span class="spirit-img-fallback" aria-hidden="true" hidden>👻</span>
         </div>
-        <div class="spirit-name" title="${escapeHtml(cell.spriteNameEs)}">${escapeHtml(cell.spriteNameEs)}</div>
+        <div class="spirit-name" title="${escapeHtml(sName)}">${escapeHtml(sName)}</div>
         <div class="spirit-tags">
-          <span class="variant-pill" style="border-color: ${rarityColor}; color: #eaf4ff;">${escapeHtml(cell.variantNameEs)}</span>
-          <span class="rarity-pill" style="background: ${rarityColor}22; color: ${rarityColor}; border: 1px solid ${rarityColor}66;">${escapeHtml(cell.rarityEs)}</span>
+          <span class="variant-pill" style="border-color: ${rarityColor}; color: #eaf4ff;">${escapeHtml(vName)}</span>
+          <span class="rarity-pill" style="background: ${rarityColor}22; color: ${rarityColor}; border: 1px solid ${rarityColor}66;">${escapeHtml(rName)}</span>
+          ${returningHtml}
         </div>
-        <div class="spirit-dust">💨 ${cell.dust} polvo</div>
+        <div class="spirit-dust">${escapeHtml(t("dustUnit", { dust: cell.dust }))}</div>
         ${actionsHtml}
       </div>
     `;
@@ -2659,16 +2805,20 @@
 
   function getFilteredLockerCells() {
     const searchVal = normalizeSearchText((document.getElementById("lockerSearchInput")?.value || "").trim());
+    const originVal = document.getElementById("lockerOriginFilter")?.value || "all";
     const variantVal = document.getElementById("lockerVariantFilter")?.value || "all";
     const statusVal = document.getElementById("lockerStatusFilter")?.value || "all";
 
     return DB.cells.filter(cell => {
+      if (originVal === "current" && cell.isReturning) return false;
+      if (originVal === "returning" && !cell.isReturning) return false;
       if (variantVal !== "all" && cell.variantKey !== variantVal) return false;
       const isOwned = !!lockerEditorState.owned[cell.key];
       if (statusVal === "owned" && !isOwned) return false;
       if (statusVal === "missing" && isOwned) return false;
       if (searchVal) {
-        const haystack = normalizeSearchText(`${cell.spriteNameEs} ${cell.spriteNameEn} ${cell.variantNameEs} ${cell.variantNameEn} ${cell.rarityEs}`);
+        const numStr = formatLockerNumber(cell.lockerNumber);
+        const haystack = normalizeSearchText(`${numStr} ${cell.lockerNumber || ""} ${cell.spriteNameEs} ${cell.spriteNameEn} ${cell.variantNameEs} ${cell.variantNameEn} ${cell.rarityEs} ${cell.originBadge || ""} ${cell.isReturning ? "boveda" : "actual"}`);
         if (!haystack.includes(searchVal)) return false;
       }
       return true;
@@ -2802,14 +2952,21 @@
 
   // --- COPIAR TEXTO FORMATEADO ---
   function copyChainText(players, platform) {
+    const isEn = I18N.getLang() === "en";
     let lines = [];
     if (platform === "discord") {
-      lines.push("**🎮 FORTNITE - FILA DE INTERCAMBIO DE ESPÍRITUS (CAP. 8 TEMP. 1)**");
+      lines.push(t("exportHeaderDiscord"));
       lines.push("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
     } else {
-      lines.push("🎮 *FORTNITE - FILA DE INTERCAMBIO DE ESPÍRITUS (CAP. 8 TEMP. 1)*");
+      lines.push(t("exportHeaderWhatsapp"));
       lines.push("---------------------------------------------");
     }
+
+    const fmtCell = (c) => {
+      const num = formatLockerNumber(c.lockerNumber);
+      const prefix = num ? `${num} ` : "";
+      return `  • ${prefix}${I18N.spriteName(c)} (${I18N.variantName(c)}) [${I18N.rarityName(c)}] - 💨 ${c.dust}`;
+    };
 
     for (let i = 0; i < players.length - 1; i++) {
       let donor = players[i];
@@ -2820,35 +2977,39 @@
       let dustG = gives.reduce((s, c) => s + c.dust, 0);
 
       lines.push("");
-      lines.push(`👑 **PASO ${i + 1}**: ${donor.name} (${donor.data.ownedCount}) ➜ ${recipient.name} (${recipient.data.ownedCount})`);
-      lines.push(`🎁 ${donor.name} le entrega ${gives.length} espíritus (${dustG} polvo total):`);
+      lines.push(`👑 **${t("exportStep", { i: i + 1, donor: donor.name, dCount: donor.data.ownedCount, recipient: recipient.name, rCount: recipient.data.ownedCount })}**`);
+      lines.push(isEn
+        ? `🎁 ${donor.name} gives ${gives.length} sprites (${dustG} total dust):`
+        : `🎁 ${donor.name} le entrega ${gives.length} espíritus (${dustG} polvo total):`);
       if (gives.length > 0) {
-        gives.forEach(c => {
-          lines.push(`  • ${c.spriteNameEs} (${c.variantNameEs}) [${c.rarityEs}] - 💨 ${c.dust}`);
-        });
+        gives.forEach(c => lines.push(fmtCell(c)));
       } else {
-        lines.push(`  (Ninguno, el receptor ya tiene todo lo que tiene el donante)`);
+        lines.push(isEn
+          ? `  (None — recipient already owns everything donor has)`
+          : `  (Ninguno, el receptor ya tiene todo lo que tiene el donante)`);
       }
 
       if (returns.length > 0) {
         let dustR = returns.reduce((s, c) => s + c.dust, 0);
-        lines.push(`🔄 A cambio, ${recipient.name} le entrega ${returns.length} espíritus (${dustR} polvo):`);
-        returns.forEach(c => {
-          lines.push(`  • ${c.spriteNameEs} (${c.variantNameEs}) [${c.rarityEs}] - 💨 ${c.dust}`);
-        });
+        lines.push(isEn
+          ? `🔄 In return, ${recipient.name} gives ${returns.length} sprites (${dustR} dust):`
+          : `🔄 A cambio, ${recipient.name} le entrega ${returns.length} espíritus (${dustR} polvo):`);
+        returns.forEach(c => lines.push(fmtCell(c)));
       }
     }
 
     lines.push("");
     lines.push("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-    lines.push("Generado con la herramienta de intercambio de espíritus.");
+    lines.push(isEn
+      ? "Generated with Fortnite Sprites Organizer."
+      : "Generado con la herramienta de intercambio de espíritus.");
 
     let fullText = lines.join("\n");
     navigator.clipboard.writeText(fullText).then(() => {
-      showToast(`¡Copiado para ${platform === "discord" ? "Discord" : "WhatsApp"}!`);
+      showToast(t("exportCopied"));
     }).catch(err => {
       console.error(err);
-      showToast("Error al copiar al portapapeles.");
+      showToast(isEn ? "Failed to copy to clipboard." : "Error al copiar al portapapeles.");
     });
   }
 
@@ -3137,7 +3298,35 @@
       window.location.hash = `#sala=${targetRoomId}`;
     });
 
+    document.querySelectorAll("[data-lang-btn]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const lang = btn.getAttribute("data-lang-btn");
+        if (lang) I18N.setLang(lang);
+      });
+    });
+
+    I18N.onChange(() => {
+      populateActiveFilterSelects();
+      const subtitleEl = document.getElementById("appSubtitle");
+      if (state.mode === "locker") {
+        if (subtitleEl && personalViewState.lockerId) {
+          subtitleEl.textContent = t("personalSubtitle", { lockerId: personalViewState.lockerId });
+        }
+        renderPersonalLockerView(true);
+      } else {
+        if (subtitleEl) subtitleEl.textContent = t("brandSubtitle");
+        if (activeRoomId) document.title = t("roomPageTitle", { roomId: activeRoomId });
+        renderLobby();
+        renderActiveTab();
+      }
+      if (document.getElementById("lockerDialog")?.open) renderLockerGrid();
+      if (document.getElementById("avatarDialog")?.open) renderAvatarGrid();
+    });
+
+    I18N.applyDomTranslations();
+    populateActiveFilterSelects();
     document.getElementById("personalSearchInput")?.addEventListener("input", () => renderPersonalLockerView(false));
+    document.getElementById("personalOriginFilter")?.addEventListener("change", () => renderPersonalLockerView(false));
     document.getElementById("personalVariantFilter")?.addEventListener("change", () => renderPersonalLockerView(false));
     document.getElementById("personalStatusFilter")?.addEventListener("change", () => renderPersonalLockerView(false));
 
@@ -3317,6 +3506,7 @@
       lockerEditorDirty = true;
     });
     document.getElementById("lockerSearchInput")?.addEventListener("input", renderLockerGrid);
+    document.getElementById("lockerOriginFilter")?.addEventListener("change", renderLockerGrid);
     document.getElementById("lockerVariantFilter")?.addEventListener("change", renderLockerGrid);
     document.getElementById("lockerStatusFilter")?.addEventListener("change", renderLockerGrid);
 
@@ -3394,6 +3584,11 @@
       bindDialogBackdropClose(playerLinkDialog, () => playerLinkDialog.close());
     }
     document.getElementById("playerLinkClose")?.addEventListener("click", () => playerLinkDialog?.close());
+    document.getElementById("btnPlayerLinkEditLocker")?.addEventListener("click", () => {
+      const pid = activeLinkModalPlayerId;
+      playerLinkDialog?.close();
+      if (pid) openLockerModal(pid);
+    });
     document.getElementById("playerLinkModalInput")?.addEventListener("focus", (e) => e.target.select());
     document.getElementById("playerLinkModalInput")?.addEventListener("change", async (e) => {
       const player = state.players.find(p => p.id === activeLinkModalPlayerId);

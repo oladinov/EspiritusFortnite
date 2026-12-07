@@ -126,7 +126,7 @@ def decode_collection(code_or_url: str, db: Dict[str, Any]) -> Dict[str, Any]:
             'percentage': 0.0
         }
 
-    cells = db['cells']
+    cells = db.get('cells_v6_21', db['cells'])
     num_cells = len(cells)
 
     owned = {}
