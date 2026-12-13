@@ -179,7 +179,7 @@
   const STORAGE_KEY = "fortnite_sprites_players_c8s1_v1";
   const LOCKER_CACHE_STORAGE_KEY = "fortnite_sprites_lockers_cache_v1";
   const DEFAULT_AVATAR = (DB.sprites && DB.sprites.find(s => !s.isReturning)?.key) || (DB.sprites && DB.sprites[0]?.key) || "NOX";
-  const EMPTY_SHARE_CODE = "7.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  const EMPTY_SHARE_CODE = "8.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
   function sanitizePlayerId(rawId, fallbackIndex = 1) {
     const cleaned = String(rawId || "").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
@@ -380,7 +380,7 @@
       }
     }
 
-    let ver = DB.shareVersion || "7";
+    let ver = DB.shareVersion || "8";
     return `${getOwnBaseUrl()}#c=${ver}.` + b64UrlEncode(bytes);
   }
 
@@ -388,7 +388,7 @@
     if (!codeStr) throw new Error("Código vacío");
 
     let activeKeySet = new Set((DB.cells || []).map(c => c.key));
-    let totalTarget = DB.totalCells || (DB.cells ? DB.cells.length : 36);
+    let totalTarget = DB.totalCells || (DB.cells ? DB.cells.length : 58);
 
     // Soporte para formato 3. (JSON en base64url usado por perfiles en vivo de Sprite Locker)
     if (codeStr.startsWith("3.")) {
@@ -459,7 +459,7 @@
       };
     }
 
-    let version = DB.shareVersion || "7";
+    let version = DB.shareVersion || "8";
     let dataStr = codeStr;
     if (codeStr.includes(".")) {
       let parts = codeStr.split(".");
@@ -470,7 +470,7 @@
     let bytes = b64UrlDecode(dataStr);
 
     // Si es un código v4 (Cap. 7 Temp. 4 - En la Bóveda)
-    if (version === "4" || (!["5", "6", "7"].includes(version) && bytes.length >= 80)) {
+    if (version === "4" || (!["5", "6", "7", "8"].includes(version) && bytes.length >= 80)) {
       let v4Cells = DB.cells_v4_162 || (DB.vault && DB.vault.c7s4 ? DB.vault.c7s4.cells : []);
       if (bytes.length < 100 && DB.cells_v4_122) {
         v4Cells = DB.cells_v4_122;
@@ -545,8 +545,13 @@
       };
     }
 
-    // v6 = enlaces bitpacked de SpriteLocker (21 celdas); v7 = catálogo híbrido activo (36 celdas)
-    let cells = (version === "6" && DB.cells_v6_21) ? DB.cells_v6_21 : DB.cells;
+    // v6 = enlaces bitpacked de SpriteLocker (18 o 21 celdas); v7 = catálogo híbrido previo (36 celdas); v8 = catálogo híbrido activo (58 celdas)
+    let cells = DB.cells;
+    if (version === "6") {
+      cells = (bytes.length <= 18 && DB.cells_v6_18) ? DB.cells_v6_18 : (DB.cells_v6_21 || DB.cells);
+    } else if (version === "7" && DB.cells_v7_36) {
+      cells = DB.cells_v7_36;
+    }
     let layoutName = `v${version}_${cells.length}`;
     let numCells = cells.length;
 
@@ -2217,7 +2222,7 @@
 
       const count = player.data ? player.data.ownedCount : 0;
       const pct = player.data ? player.data.percentage : 0;
-      const totalC = player.data?.totalCells || DB.totalCells || 36;
+      const totalC = player.data?.totalCells || DB.totalCells || 58;
       const vaultedNote = player.data?.isVaultedLink
         ? t("vaultedCardNote", {
             season: player.data.vaultedSeasonLabel || (I18N.getLang() === "en" ? "previous season" : "temporada anterior"),
@@ -2312,7 +2317,7 @@
 
     const badge = card.querySelector(".player-stats-badge");
     if (badge) {
-      badge.textContent = player.error ? t("noLinkBadge") : `${count}/${player.data?.totalCells || DB.totalCells || 36} (${pct}%)`;
+      badge.textContent = player.error ? t("noLinkBadge") : `${count}/${player.data?.totalCells || DB.totalCells || 58} (${pct}%)`;
     }
 
     const badgesWrap = card.querySelector(".player-header-badges");
@@ -2421,7 +2426,7 @@
             <div class="chain-player-tag" style="border-color: ${idx === 0 ? '#ffd070' : 'rgba(120, 170, 255, 0.4)'};">
               <span>${idx === 0 ? '👑' : `${idx + 1}º`}</span>
               <strong>${escapeHtml(p.name)}</strong>
-              <span style="color: var(--accent-cyan); font-size: 0.75rem;">(${p.data.ownedCount}/${p.data.totalCells || DB.totalCells || 36})</span>
+              <span style="color: var(--accent-cyan); font-size: 0.75rem;">(${p.data.ownedCount}/${p.data.totalCells || DB.totalCells || 58})</span>
             </div>
           `).join('<span style="color: var(--text-muted);">➜</span>')}
         </div>
@@ -2522,11 +2527,11 @@
 
         <div class="versus-selectors">
           <select id="selVersusA" class="versus-select">
-            ${players.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === pA.id ? 'selected' : ''}>${escapeHtml(p.name)} (${p.data.ownedCount}/${p.data.totalCells || DB.totalCells || 36})</option>`).join("")}
+            ${players.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === pA.id ? 'selected' : ''}>${escapeHtml(p.name)} (${p.data.ownedCount}/${p.data.totalCells || DB.totalCells || 58})</option>`).join("")}
           </select>
           <div class="versus-badge">VS</div>
           <select id="selVersusB" class="versus-select">
-            ${players.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === pB.id ? 'selected' : ''}>${escapeHtml(p.name)} (${p.data.ownedCount}/${p.data.totalCells || DB.totalCells || 36})</option>`).join("")}
+            ${players.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === pB.id ? 'selected' : ''}>${escapeHtml(p.name)} (${p.data.ownedCount}/${p.data.totalCells || DB.totalCells || 58})</option>`).join("")}
           </select>
         </div>
 

@@ -67,14 +67,18 @@ Esta es la invariante más importante del proyecto:
 
 > **Ver también [`DECISIONS.md`](DECISIONS.md)** para el registro completo de decisiones de producto/arquitectura (por qué usamos bitpacking `v7` en vez de `3.` JSON, reglas de rotación mensual, UX de bóveda e i18n).
 
-- **Temporada activa:** Capítulo 8 — Temporada 1 (`season: "c8s1"`, formato de guardado compacto `shareVersion: "7"` bitpacking de 36 celdas = **50 caracteres** para respetar los límites de `firestore.rules`: `code <= 300`, `url <= 500`). También importa links `6.xxx` de SpriteLocker mediante `cells_v6_21` y recupera códigos `3.` JSON.
-  - **Catálogo híbrido activo: 12 espíritus, 36 celdas/variantes** (ordenados por `lockerNumber` `#` real de Fortnite):
-    - **Regresados de la Bóveda (`activeReturning`, referenciados desde `vault.c7s3` con todas sus variantes originales — 17 celdas):**
-      - `#001` `WATER` (Agua) — 7 variantes (`Normal`, `Oro`, `Gominola`, `Galaxia`, `Gema`, `Holográfica`, `Cuac`)
-      - `#005` `GHOST` (Fantasma) — 5 variantes (`Normal`, `Oro`, `Gominola`, `Galaxia`, `Holográfica`)
-      - `#024` `PEELY` (Bananín) — 5 variantes (`Normal`, `Oro`, `Gominola`, `Galaxia`, `Holográfica`)
-    - **Propios de Cap. 8 Temp. 1 (9 activos — 19 celdas):**
-      - `#070` `NOX` (Nox) — Legendario (`Normal`, `Infinito`, `Out of Time`; `dust`: 100 base / 2100 variante)
+- **Temporada activa:** Capítulo 8 — Temporada 1 (`season: "c8s1"`, formato de guardado compacto `shareVersion: "8"` bitpacking de 58 celdas = **80 caracteres** para respetar los límites de `firestore.rules`: `code <= 300`, `url <= 500`). También migra links previos `7.xxx` (`cells_v7_36`), importa links `6.xxx` de SpriteLocker mediante `cells_v6_18` / `cells_v6_21` y recupera códigos `3.` JSON.
+  - **Catálogo híbrido activo: 16 espíritus, 58 celdas/variantes** (ordenados por `lockerNumber` `#` real de Fortnite):
+    - **Regresados de la Bóveda (`activeReturning`, referenciados desde `vault.c7s3` con todas sus variantes originales y costos de polvo C8T1 — 40 celdas):**
+      - `#001` `WATER` (Agua) — Raro — 7 variantes (`Normal`, `Oro`, `Gominola`, `Galaxia`, `Gema`, `Holográfica`, `Cuac`)
+      - `#005` `GHOST` (Fantasma) — Épico — 5 variantes (`Normal`, `Oro`, `Gominola`, `Galaxia`, `Holográfica`)
+      - `#011` `ZERO POINT` (El Punto Cero) — Mítico — 8 variantes (`Normal`, `Oro`, `Gominola`, `Galaxia`, `Gema`, `Holográfica`, `Cubo`, `Cuac`) *(oleada 12 dic)*
+      - `#014` `AURA` (Aura) — Épico — 5 variantes (`Normal`, `Oro`, `Gominola`, `Galaxia`, `Gema`) *(oleada 12 dic)*
+      - `#017` `AIR` (Aire) — Raro — 5 variantes (`Normal`, `Oro`, `Gominola`, `Galaxia`, `Holográfica`) *(oleada 12 dic)*
+      - `#018` `SEVEN` (Siete) — Legendario — 5 variantes (`Normal`, `Oro`, `Gominola`, `Galaxia`, `Holográfica`) *(oleada 12 dic)*
+      - `#024` `PEELY` (Bananín) — Legendario — 5 variantes (`Normal`, `Oro`, `Gominola`, `Galaxia`, `Holográfica`)
+    - **Propios de Cap. 8 Temp. 1 (9 activos — 18 celdas):**
+      - `#070` `NOX` (Nox) — Legendario (`Normal`, `Out of Time`; `NOX::INFINITE` marcado como no lanzado en SpriteLocker; `dust`: 100 base / 2100 variante)
       - `#071` `SPECKS` (Motitas) — Raro
       - `#072` `STITCHUP` (Cirujano) — Raro
       - `#073` `FIXEM` (Mecánico) — Raro
@@ -83,14 +87,14 @@ Esta es la invariante más importante del proyecto:
       - `#076` `DURRRY` (Durrry) — Épico
       - `#077` `CAMMO` (Comando) — Legendario
       - `#078` `DIRK` (Bandido) — Legendario
-    - **Oculto en `unreleasedSprites`:** `FIN` (Infinito, Mítico) — oculto hasta que salga en el juego.
+    - **Oculto en `unreleasedSprites`:** `FIN` (Infinito, Mítico, `#079`) — oculto hasta que salga en el juego.
 - **Internacionalización (`i18n.js`):** Selector `ES | EN` en el header (`fortnite_sprites_lang_v1`), traduce toda la UI, nombres de espíritus/variantes/rarezas/temporadas y exportación de Discord/WhatsApp.
 - **Bóveda (`DB.vault`):**
   - `vault.c7ms`: Capítulo 7 — Minitemporada (`shareVersion: "5"`, 17 espíritus / 59 variantes).
   - `vault.c7s4`: Capítulo 7 — Temporada 4 (`shareVersion: "4"`, 27 espíritus / 162 variantes).
   - `vault.c7s3`: Capítulo 7 — Temporada 3 (`shareVersion: "2"`, 25 espíritus / 117 variantes).
-- **Rotaciones mensuales previstas:** En enero regresarán sprites de `vault.c7s4` y saldrán algunos de `vault.c7s3`; en febrero entrarán de `vault.c7ms`. Al rotar `activeReturning`: conservar el layout actual en `cells_v7_36`, subir `shareVersion` a `"8"` y mapear `version === "7"` por clave en `decodeCollection()` (nunca mutar índices de `v7` in-place ni usar JSON `3.` largo por el límite de Firestore).
-- **Layouts legados conservados en `sprites_db.json`:** `cells_v6_21`, `cells_v5_59`, `cells_v5_42`, `cells_v5_35`, `cells_v5_34`, `cells_v5_24`, `cells_v4_162`, `cells_v4_145`, `cells_v4_122`.
+- **Rotaciones mensuales previstas:** El 8 de enero regresarán sprites de `vault.c7s4` (`8-BIT`, `POND`, `HONEY`, `X-RAY`, `KLOMBO`, `JACKRABBIT`, `ONIGIRI`) y saldrán los de `vault.c7s3`; en febrero entrarán de `vault.c7ms` (`HALFPEELD`, `CHESTER`, `BARRY OFISH`, `LIL SQUIBBLY`, `SWEET DREAMS`, y luego `ZEE`). Al rotar `activeReturning`: conservar el layout actual en `cells_v8_58`, subir `shareVersion` a `"9"` y mapear `version === "8"` por clave en `decodeCollection()` (nunca mutar índices in-place ni usar JSON `3.` largo por el límite de Firestore).
+- **Layouts legados conservados en `sprites_db.json`:** `cells_v7_36`, `cells_v6_18`, `cells_v6_21`, `cells_v5_59`, `cells_v5_42`, `cells_v5_35`, `cells_v5_34`, `cells_v5_24`, `cells_v4_162`, `cells_v4_145`, `cells_v4_122`.
 
 ---
 

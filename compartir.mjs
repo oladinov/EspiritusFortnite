@@ -65,7 +65,7 @@ function decodeCollection(urlOrCode) {
     return { version: '3', rawCode: clean, owned, mastered, lost, levels, ownedCount, percentage, totalCells: totalTarget };
   }
 
-  let version = DB.shareVersion || '6';
+  let version = DB.shareVersion || '8';
   let dataStr = clean;
   if (clean.includes('.')) {
     let parts = clean.split('.');
@@ -74,11 +74,16 @@ function decodeCollection(urlOrCode) {
   }
 
   let bytes = b64UrlDecode(dataStr);
-  if (version === '4' || version === '5' || (version !== '6' && bytes.length >= 80)) {
+  if (version === '4' || version === '5' || (!['6', '7', '8'].includes(version) && bytes.length >= 80)) {
     return { version, rawCode: clean, owned: {}, mastered: {}, lost: {}, levels: {}, ownedCount: 0, percentage: 0, totalCells: totalTarget };
   }
 
-  let cells = DB.cells_v6_21 || DB.cells;
+  let cells = DB.cells;
+  if (version === '6') {
+    cells = (bytes.length <= 18 && DB.cells_v6_18) ? DB.cells_v6_18 : (DB.cells_v6_21 || DB.cells);
+  } else if (version === '7') {
+    cells = DB.cells_v7_36 || DB.cells;
+  }
   let numCells = cells.length;
 
   let owned = {};
