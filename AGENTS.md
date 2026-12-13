@@ -65,7 +65,9 @@ Esta es la invariante más importante del proyecto:
 
 ## 4. Estado Actual del Catálogo
 
-- **Temporada activa:** Capítulo 8 — Temporada 1 (`season: "c8s1"`, formato de guardado `shareVersion: "3"` JSON por clave; importa también links `6.xxx` de SpriteLocker mediante `cells_v6_21`).
+> **Ver también [`DECISIONS.md`](DECISIONS.md)** para el registro completo de decisiones de producto/arquitectura (por qué usamos bitpacking `v7` en vez de `3.` JSON, reglas de rotación mensual, UX de bóveda e i18n).
+
+- **Temporada activa:** Capítulo 8 — Temporada 1 (`season: "c8s1"`, formato de guardado compacto `shareVersion: "7"` bitpacking de 36 celdas = **50 caracteres** para respetar los límites de `firestore.rules`: `code <= 300`, `url <= 500`). También importa links `6.xxx` de SpriteLocker mediante `cells_v6_21` y recupera códigos `3.` JSON.
   - **Catálogo híbrido activo: 12 espíritus, 36 celdas/variantes** (ordenados por `lockerNumber` `#` real de Fortnite):
     - **Regresados de la Bóveda (`activeReturning`, referenciados desde `vault.c7s3` con todas sus variantes originales — 17 celdas):**
       - `#001` `WATER` (Agua) — 7 variantes (`Normal`, `Oro`, `Gominola`, `Galaxia`, `Gema`, `Holográfica`, `Cuac`)
@@ -82,11 +84,12 @@ Esta es la invariante más importante del proyecto:
       - `#077` `CAMMO` (Comando) — Legendario
       - `#078` `DIRK` (Bandido) — Legendario
     - **Oculto en `unreleasedSprites`:** `FIN` (Infinito, Mítico) — oculto hasta que salga en el juego.
+- **Internacionalización (`i18n.js`):** Selector `ES | EN` en el header (`fortnite_sprites_lang_v1`), traduce toda la UI, nombres de espíritus/variantes/rarezas/temporadas y exportación de Discord/WhatsApp.
 - **Bóveda (`DB.vault`):**
   - `vault.c7ms`: Capítulo 7 — Minitemporada (`shareVersion: "5"`, 17 espíritus / 59 variantes).
   - `vault.c7s4`: Capítulo 7 — Temporada 4 (`shareVersion: "4"`, 27 espíritus / 162 variantes).
   - `vault.c7s3`: Capítulo 7 — Temporada 3 (`shareVersion: "2"`, 25 espíritus / 117 variantes).
-- **Rotaciones mensuales previstas:** En enero regresarán sprites de `vault.c7s4` y saldrán algunos de `vault.c7s3`; en febrero entrarán de `vault.c7ms`. Solo hay que actualizar `activeReturning` en `sprites_db.json` y regenerar `cells` + `db.js` (el guardado en formato `3.` JSON por clave evita romper colecciones existentes).
+- **Rotaciones mensuales previstas:** En enero regresarán sprites de `vault.c7s4` y saldrán algunos de `vault.c7s3`; en febrero entrarán de `vault.c7ms`. Al rotar `activeReturning`: conservar el layout actual en `cells_v7_36`, subir `shareVersion` a `"8"` y mapear `version === "7"` por clave en `decodeCollection()` (nunca mutar índices de `v7` in-place ni usar JSON `3.` largo por el límite de Firestore).
 - **Layouts legados conservados en `sprites_db.json`:** `cells_v6_21`, `cells_v5_59`, `cells_v5_42`, `cells_v5_35`, `cells_v5_34`, `cells_v5_24`, `cells_v4_162`, `cells_v4_145`, `cells_v4_122`.
 
 ---
@@ -105,32 +108,34 @@ Esta es la invariante más importante del proyecto:
    - De ahí se obtienen `variants.<KEY>.name`, `sprites.<slug>.name` y `sprites.<slug>.ability`.
 4. Verifica con `curl -s -o /dev/null -w "%{http_code}"` que todas las imágenes `https://spritelocker.com/sprites/<season>/<slug>_<variantSlug>.webp` respondan `200`.
 
-### Paso 2: Checklist de archivos a actualizar en un cambio de temporada
+### Paso 2: Checklist de archivos a actualizar en un cambio de temporada o rotación
 1. **`sprites_db.json` y `db.js`:**
-   - Mover la temporada saliente a `vault.<oldSeason>` (preservando sus `sprites`, `variants`, `cells`, `totalSprites`, `totalCells`, `shareVersion` y `status: "vaulted"`).
-   - Conservar `cells_v<oldVer>_<N>` para decodificar links anteriores.
-   - Escribir la nueva temporada en la raíz (`season`, `seasonNameEs`, `seasonNameEn`, `shareVersion`, `totalSprites`, `totalCells`, `sprites`, `variants`, `allVariants`, `cells`).
+   - En cambio de temporada: mover la temporada saliente a `vault.<oldSeason>` (preservando sus `sprites`, `variants`, `cells`, `totalSprites`, `totalCells`, `shareVersion` y `status: "vaulted"`).
+   - Conservar `cells_v<oldVer>_<N>` para decodificar links anteriores sin romper casilleros existentes.
+   - Escribir la temporada/rotación activa en la raíz (`season`, `seasonNameEs`, `seasonNameEn`, `shareVersion`, `totalSprites`, `totalCells`, `activeReturning`, `sprites`, `unreleasedSprites`, `variants`, `allVariants`, `cells`).
    - Regenerar `db.js` como `window.SPRITES_DB = <JSON>;\n`.
-2. **`app.js`:**
-   - Actualizar `STORAGE_KEY`, `EMPTY_SHARE_CODE` (`<ver>.` + `N` bytes en cero codificados en base64url), `CURRENT_SEASON_KEY` y fallback de `VARIANT_DISPLAY_ORDER`.
-   - Agregar la temporada saliente en `getAvatarCatalog()` y en `vaultOrder` dentro de `renderVaultTab()`.
-   - Mover el `shareVersion` saliente a bloque `isVaultedLink: true` en `decodeCollection()`.
-   - Actualizar subtítulo de sala (`#appSubtitle`), texto de `vaultedNote` y encabezado de exportación en `copyChainText()`.
+2. **`app.js` y `i18n.js`:**
+   - Actualizar `STORAGE_KEY` (solo en cambio de temporada), `EMPTY_SHARE_CODE` (`<ver>.` + `N` bytes en cero en base64url; verificar que `code.length <= 300` y `url.length <= 500`), `CURRENT_SEASON_KEY` y fallback de `VARIANT_DISPLAY_ORDER`.
+   - En `decodeCollection()`: agregar decodificación del `shareVersion` saliente (como `isVaultedLink: true` si cambió de temporada, o mapeo por clave si fue rotación mensual).
+   - Actualizar textos de temporada en `i18n.js` (`es` y `en`).
 3. **`index.html`:**
-   - Actualizar `<title>`, `#appSubtitle`, versión cache-busting (`?v=<season>.<n>`), contadores iniciales (`0/<N>`), opciones de `#personalVariantFilter`, `#lockerVariantFilter`, `#avatarSeasonFilter` y placeholders de búsqueda.
-4. **`compartir.py`, `compartir.mjs` y `README.md`:**
-   - Actualizar `shareVersion` por defecto, versiones en bóveda y conteos de la temporada en documentación.
+   - Actualizar `<title>`, `#appSubtitle`, versión cache-busting (`?v=<season>.<n>`) en CSS/JS y contadores iniciales (`0/<N>`).
+4. **`compartir.py`, `compartir.mjs`, `README.md`, `AGENTS.md` y `DECISIONS.md`:**
+   - Actualizar `shareVersion`, layouts legados y documentación.
 
 ### Paso 3: Verificación mínima antes de terminar
 ```bash
-node --check db.js && node --check app.js && node --check compartir.mjs
+node --check db.js && node --check i18n.js && node --check app.js && node --check compartir.mjs
 python3 -m py_compile compartir.py
 ```
-Además, probar round-trip de codificación/decodificación de `shareVersion` nueva (verificando que `EMPTY_SHARE_CODE` decodifica exactamente a `N` bytes y que bits específicos mapean a `DB.cells[i].key`).
+Además, probar round-trip de codificación/decodificación de `shareVersion` nueva verificando que:
+- `EMPTY_SHARE_CODE` decodifica exactamente a `N` bytes.
+- El código completo con `N/N` marcados mide `<= 300` chars (y la URL completa `<= 500` chars).
 
 ---
 
-## 6. Pendiente Inmediato al Retomar
+## 6. Próximos Hitos Previstos
 
-- **Revisión del orden in-game de `c8s1`:** Confirmar con el usuario que el orden de los 10 espíritus (y 3 variantes) coincida con el locker dentro de Fortnite y ajustar nombres en español si alguno difiere in-game. Recordar: ajustar solo `DB.sprites` / `DB.variants` y **nunca** el orden de `DB.cells`.
-- **Commit / deploy:** Al finalizar los ajustes de orden, hacer commit de los cambios (`sprites_db.json`, `db.js`, `app.js`, `index.html`, `compartir.py`, `compartir.mjs`, `README.md`, `AGENTS.md`).
+- **Cuando Epic habilite `FIN` (Infinito) en el juego:** moverlo de `unreleasedSprites` a `sprites` con su `#` oficial, guardar `cells_v7_36` y subir a `shareVersion: "8"`.
+- **Rotación de enero (C7T4 entra / parte de C7T3 sale) y febrero (C7MS entra / C7T4 sale):** actualizar `activeReturning` con los `#` reales de Fortnite, conservar el layout previo `cells_v<prev>_<N>` y subir `shareVersion`.
+
