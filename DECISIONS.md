@@ -45,16 +45,17 @@ Este documento registra **qué decidimos, por qué lo decidimos y qué restricci
   - `url.size() <= 500` caracteres (con `.slice(0, 500)` en cliente)
   - Con ~15+ espíritus marcados, el JSON `3.` en base64url superaba 500 caracteres, se truncaba a la mitad, corrompía el JSON y al recargar el casillero fallaba `JSON.parse()` dejando la colección en `0/36`.
 - **Decisión:**
-  - **Usar bitpacking compacto (`shareVersion: "8"`, antes `"7"`)** para guardar el catálogo híbrido activo: 58 celdas ocupan **siempre exactamente 80 caracteres** (`8.` + 78 chars base64url; ~130 chars con toda la URL), incluso con `58/58` marcados.
+  - **Usar bitpacking compacto (`shareVersion: "9"`, antes `"8"` y `"7"`)** para guardar el catálogo híbrido activo: 81 celdas ocupan **siempre exactamente 110 caracteres** (`9.` + 108 chars base64url; ~160 chars con toda la URL), incluso con `81/81` marcados.
   - Mantener en [`decodeCollection`](file:///home/antigravity/oladinov/EspiritusFortnite/app.js#L387-L565):
-    - `8.xxx`: catálogo híbrido activo (`DB.cells`, 58 celdas: 40 de bóveda C7T3 + 18 de C8T1).
-    - `7.xxx`: migración transparente del catálogo híbrido anterior (`DB.cells_v7_36`, 36 celdas).
-    - `6.xxx`: importación de links pegados de `spritelocker.com` (`DB.cells_v6_18` para <=18 bytes y `DB.cells_v6_21` para >18 bytes).
+    - `9.xxx`: catálogo híbrido activo (`DB.cells`, 81 celdas: 40 de bóveda C7T3 + 41 de C8T1).
+    - `8.xxx`: migración transparente del catálogo híbrido anterior (`DB.cells_v8_58`, 58 celdas).
+    - `7.xxx`: migración transparente del catálogo híbrido inicial (`DB.cells_v7_36`, 36 celdas).
+    - `6.xxx`: importación de links pegados de `spritelocker.com` (`DB.cells_v6_18` para <=18 bytes, `DB.cells_v6_21` para <=21 bytes y `DB.cells_v6_41` para >21 bytes).
     - `5.xxx` y `4.xxx`: detectados como enlaces en bóveda (`isVaultedLink: true`) de C7MS y C7S4.
     - `3.xxx`: soporte para links en vivo + **recuperación automática** por regex ante cualquier JSON truncado.
 - **Regla obligatoria para rotaciones futuras (enero/febrero):**
   - **Nunca** reordenar ni insertar/borrar celdas dentro de la `shareVersion` activa in-place si ya hay casilleros guardados en Firestore.
-  - Al rotar el pool en enero o febrero: guardar el layout actual en `cells_v8_58`, subir `shareVersion` a `"9"` (y luego `"10"`), y hacer que `decodeCollection()` decodifique `version === "8"` usando `cells_v8_58` mapeando las claves que sigan activas en `activeKeySet` (migración transparente sin perder progreso ni exceder los 300/500 chars de Firestore).
+  - Al rotar el pool en enero o febrero: guardar el layout actual en `cells_v9_81`, subir `shareVersion` a `"10"` (y luego `"11"`), y hacer que `decodeCollection()` decodifique `version === "9"` usando `cells_v9_81` mapeando las claves que sigan activas en `activeKeySet` (migración transparente sin perder progreso ni exceder los 300/500 chars de Firestore).
 
 ---
 

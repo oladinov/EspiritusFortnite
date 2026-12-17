@@ -105,7 +105,7 @@ def decode_collection(code_or_url: str, db: Dict[str, Any]) -> Dict[str, Any]:
             'percentage': round((len(owned) / total_target) * 100, 1)
         }
 
-    version = db.get('shareVersion', '8')
+    version = db.get('shareVersion', '9')
     data_str = clean
     if '.' in clean:
         parts = clean.split('.', 1)
@@ -113,7 +113,7 @@ def decode_collection(code_or_url: str, db: Dict[str, Any]) -> Dict[str, Any]:
         data_str = parts[1]
 
     raw_bytes = b64_url_decode(data_str)
-    if version in ('4', '5') or (version not in ('6', '7', '8') and len(raw_bytes) >= 80):
+    if version in ('4', '5') or (version not in ('6', '7', '8', '9') and len(raw_bytes) >= 80):
         return {
             'version': version,
             'raw_code': clean,
@@ -127,9 +127,16 @@ def decode_collection(code_or_url: str, db: Dict[str, Any]) -> Dict[str, Any]:
         }
 
     if version == '6':
-        cells = db.get('cells_v6_18', db.get('cells_v6_21', db['cells'])) if len(raw_bytes) <= 18 else db.get('cells_v6_21', db['cells'])
+        if len(raw_bytes) <= 18 and 'cells_v6_18' in db:
+            cells = db['cells_v6_18']
+        elif len(raw_bytes) <= 21 and 'cells_v6_21' in db:
+            cells = db['cells_v6_21']
+        else:
+            cells = db.get('cells_v6_41', db.get('cells_v6_21', db['cells']))
     elif version == '7':
         cells = db.get('cells_v7_36', db['cells'])
+    elif version == '8':
+        cells = db.get('cells_v8_58', db['cells'])
     else:
         cells = db['cells']
     num_cells = len(cells)
