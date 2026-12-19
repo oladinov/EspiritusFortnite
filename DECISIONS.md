@@ -15,6 +15,8 @@ Este documento registra **qué decidimos, por qué lo decidimos y qué restricci
   - Respetar overrides de nombres reales dentro del juego en español cuando difieren de SpriteLocker:
     - `CAMMO` → **Comando** (en lugar de *Camuflaje*).
     - `PEELY` → **Bananín** (en lugar de *Peeky Peely*).
+    - `PEPP` → **Pimiento** (en lugar de *Guindilla*).
+    - `CHIRI` → **Animador** (en lugar de *Chiri*).
 
 ---
 

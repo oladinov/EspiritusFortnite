@@ -88,8 +88,8 @@ Esta es la invariante más importante del proyecto:
       - `#077` `CAMMO` (Comando) — Legendario (`Normal`, `Infinito`, `Congelado`)
       - `#078` `DIRK` (Bandido) — Legendario (`Normal`, `Infinito`, `Congelado`)
       - `#079` `FIN` (Infinito) — Mítico (`Normal`, `Congelado`; `FIN::INFINITE` aún no lanzado)
-      - `#080` `PEPP` (Guindilla) — Raro (`Normal`, `Infinito`, `Congelado`)
-      - `#081` `CHIRI` (Chiri) — Épico (`Normal`, `Infinito`, `Congelado`)
+      - `#080` `PEPP` (Pimiento) — Raro (`Normal`, `Infinito`, `Congelado`)
+      - `#081` `CHIRI` (Animador) — Épico (`Normal`, `Infinito`, `Congelado`)
       - `#082` `SNOWBUD` (Muñeco de nieve) — Legendario (`Normal`, `Infinito`, `Congelado`)
       - `#083` `GLITCH` (Glitch) — Mítico (`Normal`, `Infinito`, `Congelado`)
 - **Internacionalización (`i18n.js`):** Selector `ES | EN` en el header (`fortnite_sprites_lang_v1`), traduce toda la UI, nombres de espíritus/variantes/rarezas/temporadas y exportación de Discord/WhatsApp.
