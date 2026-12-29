@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Organizador de Espíritus Fortnite — Intercambios de Sala (Cap. 8 Temp. 1)</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="style.css?v=c8s1.8">
+  <link rel="stylesheet" href="style.css?v=c8s1.9">
 </head>
 <body>
 
@@ -149,6 +149,11 @@
               <button type="button" class="btn btn-danger btn-sm" id="btnPersonalClearAll" data-i18n="clearAll" title="Vaciar todos los espíritus de este casillero">🧹 Vaciar todo</button>
             </div>
           </details>
+          <div class="grid-density-control" role="group" aria-label="Ajuste de cuadrícula (espíritus por fila)">
+            <button type="button" class="grid-density-btn" data-grid-action="fewer" title="Menos por fila (tarjetas y letras más grandes)" aria-label="Menos por fila (tarjetas y letras más grandes)">−</button>
+            <span class="grid-density-value" data-grid-value>4/fila</span>
+            <button type="button" class="grid-density-btn" data-grid-action="more" title="Más por fila (tarjetas más compactas)" aria-label="Más por fila (tarjetas más compactas)">+</button>
+          </div>
         </div>
       </div>
 
@@ -230,6 +235,11 @@
               <button type="button" class="btn btn-secondary btn-sm" id="btnUnmarkFiltered" data-i18n="unmarkVisible" title="Desmarcar todos los espíritus visibles con el filtro actual">⬜ Limpiar visibles</button>
             </div>
           </details>
+          <div class="grid-density-control" role="group" aria-label="Ajuste de cuadrícula (espíritus por fila)">
+            <button type="button" class="grid-density-btn" data-grid-action="fewer" title="Menos por fila (tarjetas y letras más grandes)" aria-label="Menos por fila (tarjetas y letras más grandes)">−</button>
+            <span class="grid-density-value" data-grid-value>4/fila</span>
+            <button type="button" class="grid-density-btn" data-grid-action="more" title="Más por fila (tarjetas más compactas)" aria-label="Más por fila (tarjetas más compactas)">+</button>
+          </div>
         </div>
       </div>
 
@@ -274,6 +284,11 @@
           <option value="c7s4">🗄️ Bóveda Cap. 7 Temp. 4 (27)</option>
           <option value="c7s3">🏛️ Bóveda Cap. 7 Temp. 3 (22)</option>
         </select>
+        <div class="grid-density-control" role="group" aria-label="Ajuste de cuadrícula (espíritus por fila)">
+          <button type="button" class="grid-density-btn" data-grid-action="fewer" title="Menos por fila (tarjetas y letras más grandes)" aria-label="Menos por fila (tarjetas y letras más grandes)">−</button>
+          <span class="grid-density-value" data-grid-value>4/fila</span>
+          <button type="button" class="grid-density-btn" data-grid-action="more" title="Más por fila (tarjetas más compactas)" aria-label="Más por fila (tarjetas más compactas)">+</button>
+        </div>
       </div>
 
       <div class="modal-body avatar-grid-body">
@@ -386,8 +401,8 @@
   </div>
 
   <!-- Scripts -->
-  <script src="db.js?v=c8s1.8"></script>
-  <script src="i18n.js?v=c8s1.8"></script>
-  <script src="app.js?v=c8s1.8"></script>
+  <script src="db.js?v=c8s1.9"></script>
+  <script src="i18n.js?v=c8s1.9"></script>
+  <script src="app.js?v=c8s1.9"></script>
 </body>
 </html>

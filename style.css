@@ -30,6 +30,103 @@
   --shadow-glow: 0 8px 20px rgba(0, 0, 0, 0.45);
   --shadow-card: 0 6px 18px rgba(0, 0, 0, 0.4);
   --font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  /* Densidad de cuadrícula de espíritus (por defecto: 4 por fila en escritorio) */
+  --sprite-cols: 4;
+  --sprite-versus-cols: 2;
+  --sprite-grid-gap: 0.8rem;
+  --sprite-card-pad: 0.85rem 0.65rem;
+  --sprite-img-size: 76px;
+  --sprite-name-size: 1.05rem;
+  --sprite-pill-size: 0.78rem;
+  --sprite-status-size: 0.76rem;
+  --sprite-num-size: 0.74rem;
+  --sprite-dust-size: 0.85rem;
+  --sprite-action-size: 0.78rem;
+}
+
+html[data-sprite-cols="1"] {
+  --sprite-cols: 1;
+  --sprite-versus-cols: 1;
+  --sprite-grid-gap: 1rem;
+  --sprite-card-pad: 1.15rem 1rem;
+  --sprite-img-size: 108px;
+  --sprite-name-size: 1.35rem;
+  --sprite-pill-size: 0.92rem;
+  --sprite-status-size: 0.9rem;
+  --sprite-num-size: 0.88rem;
+  --sprite-dust-size: 1rem;
+  --sprite-action-size: 0.92rem;
+}
+
+html[data-sprite-cols="2"] {
+  --sprite-cols: 2;
+  --sprite-versus-cols: 1;
+  --sprite-grid-gap: 1rem;
+  --sprite-card-pad: 1.1rem 0.95rem;
+  --sprite-img-size: 104px;
+  --sprite-name-size: 1.32rem;
+  --sprite-pill-size: 0.9rem;
+  --sprite-status-size: 0.88rem;
+  --sprite-num-size: 0.86rem;
+  --sprite-dust-size: 0.98rem;
+  --sprite-action-size: 0.9rem;
+}
+
+html[data-sprite-cols="3"] {
+  --sprite-cols: 3;
+  --sprite-versus-cols: 2;
+  --sprite-grid-gap: 0.9rem;
+  --sprite-card-pad: 0.95rem 0.75rem;
+  --sprite-img-size: 88px;
+  --sprite-name-size: 1.18rem;
+  --sprite-pill-size: 0.84rem;
+  --sprite-status-size: 0.82rem;
+  --sprite-num-size: 0.8rem;
+  --sprite-dust-size: 0.92rem;
+  --sprite-action-size: 0.84rem;
+}
+
+html[data-sprite-cols="4"] {
+  --sprite-cols: 4;
+  --sprite-versus-cols: 2;
+  --sprite-grid-gap: 0.8rem;
+  --sprite-card-pad: 0.85rem 0.65rem;
+  --sprite-img-size: 76px;
+  --sprite-name-size: 1.05rem;
+  --sprite-pill-size: 0.78rem;
+  --sprite-status-size: 0.76rem;
+  --sprite-num-size: 0.74rem;
+  --sprite-dust-size: 0.85rem;
+  --sprite-action-size: 0.78rem;
+}
+
+html[data-sprite-cols="5"] {
+  --sprite-cols: 5;
+  --sprite-versus-cols: 3;
+  --sprite-grid-gap: 0.65rem;
+  --sprite-card-pad: 0.68rem 0.5rem;
+  --sprite-img-size: 64px;
+  --sprite-name-size: 0.94rem;
+  --sprite-pill-size: 0.71rem;
+  --sprite-status-size: 0.7rem;
+  --sprite-num-size: 0.68rem;
+  --sprite-dust-size: 0.78rem;
+  --sprite-action-size: 0.72rem;
+}
+
+html[data-sprite-cols="6"] {
+  --sprite-cols: 6;
+  --sprite-versus-cols: 3;
+  --sprite-grid-gap: 0.55rem;
+  --sprite-card-pad: 0.55rem 0.45rem;
+  --sprite-img-size: 54px;
+  --sprite-name-size: 0.85rem;
+  --sprite-pill-size: 0.65rem;
+  --sprite-status-size: 0.66rem;
+  --sprite-num-size: 0.64rem;
+  --sprite-dust-size: 0.72rem;
+  --sprite-action-size: 0.68rem;
 }
 
 [hidden] {
@@ -670,21 +767,26 @@ body {
 /* Grid de Tarjetas de Espíritus */
 .spirits-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(var(--sprite-cols, 4), minmax(0, 1fr));
+  gap: var(--sprite-grid-gap, 0.8rem);
   margin-bottom: 1.5rem;
+}
+
+.versus-columns .spirits-grid {
+  grid-template-columns: repeat(var(--sprite-versus-cols, 2), minmax(0, 1fr));
 }
 
 .spirit-item {
   background: rgba(6, 10, 28, 0.75);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
-  padding: 0.65rem;
+  padding: var(--sprite-card-pad, 0.85rem 0.65rem);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   position: relative;
+  min-width: 0;
   transition: transform 0.15s ease, border-color 0.15s ease;
 }
 
@@ -695,9 +797,9 @@ body {
 }
 
 .spirit-img-wrap {
-  width: 64px;
-  height: 64px;
-  margin-bottom: 0.4rem;
+  width: var(--sprite-img-size, 76px);
+  height: var(--sprite-img-size, 76px);
+  margin-bottom: 0.45rem;
   position: relative;
   display: flex;
   align-items: center;
@@ -712,11 +814,12 @@ body {
 }
 
 .spirit-name {
-  font-size: 0.85rem;
+  font-size: var(--sprite-name-size, 1.05rem);
   font-weight: 800;
   color: var(--text-primary);
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.3rem;
   max-width: 100%;
+  line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -731,25 +834,25 @@ body {
 }
 
 .variant-pill {
-  font-size: 0.65rem;
+  font-size: var(--sprite-pill-size, 0.78rem);
   font-weight: 800;
   text-transform: uppercase;
-  padding: 0.15rem 0.45rem;
+  padding: 0.16rem 0.48rem;
   border-radius: 4px;
   background: rgba(0, 0, 0, 0.5);
   border: 1px solid;
 }
 
 .rarity-pill {
-  font-size: 0.65rem;
+  font-size: var(--sprite-pill-size, 0.78rem);
   font-weight: 800;
   text-transform: uppercase;
-  padding: 0.15rem 0.45rem;
+  padding: 0.16rem 0.48rem;
   border-radius: 4px;
 }
 
 .spirit-dust {
-  font-size: 0.72rem;
+  font-size: var(--sprite-dust-size, 0.85rem);
   font-weight: 700;
   color: #ffd070;
   display: flex;
@@ -1087,18 +1190,19 @@ body {
 
 .locker-sprites-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 0.6rem;
+  grid-template-columns: repeat(var(--sprite-cols, 4), minmax(0, 1fr));
+  gap: var(--sprite-grid-gap, 0.8rem);
 }
 
 .locker-cell-card {
   font-family: inherit;
   color: inherit;
   width: 100%;
+  min-width: 0;
   background: rgba(6, 10, 28, 0.65);
   border: 1px solid rgba(120, 170, 255, 0.18);
   border-radius: var(--radius-sm);
-  padding: 0.55rem 0.45rem;
+  padding: var(--sprite-card-pad, 0.85rem 0.65rem);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1108,6 +1212,10 @@ body {
   position: relative;
   transition: all 0.14s ease;
   opacity: 0.84;
+}
+
+.locker-cell-card .spirit-img-wrap {
+  margin-top: 1.45rem;
 }
 
 .locker-cell-card:hover {
@@ -1125,11 +1233,11 @@ body {
 
 .locker-cell-status {
   position: absolute;
-  top: 0.35rem;
-  right: 0.35rem;
-  font-size: 0.68rem;
+  top: 0.4rem;
+  right: 0.4rem;
+  font-size: var(--sprite-status-size, 0.76rem);
   font-weight: 900;
-  padding: 0.1rem 0.38rem;
+  padding: 0.12rem 0.42rem;
   border-radius: 99px;
 }
 
@@ -1179,9 +1287,9 @@ body {
 .btn-spirit-action {
   width: 100%;
   font-family: inherit;
-  font-size: 0.68rem;
+  font-size: var(--sprite-action-size, 0.78rem);
   font-weight: 800;
-  padding: 0.28rem 0.4rem;
+  padding: 0.32rem 0.45rem;
   border-radius: 4px;
   cursor: pointer;
   border: 1px solid rgba(63, 224, 107, 0.4);
@@ -1253,8 +1361,8 @@ body {
 
 .avatar-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  gap: 0.85rem;
+  grid-template-columns: repeat(var(--sprite-cols, 4), minmax(0, 1fr));
+  gap: var(--sprite-grid-gap, 0.8rem);
 }
 
 /* Tarjeta de avatar en el modal con look de medallón */
@@ -1262,7 +1370,7 @@ body {
   background: rgba(12, 19, 52, 0.7);
   border: 1px solid rgba(120, 170, 255, 0.25);
   border-radius: var(--radius-md);
-  padding: 0.85rem 0.5rem;
+  padding: var(--sprite-card-pad, 0.85rem 0.65rem);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1271,6 +1379,7 @@ body {
   transition: all 0.16s ease;
   user-select: none;
   position: relative;
+  min-width: 0;
 }
 
 .avatar-option-card:hover {
@@ -1300,8 +1409,8 @@ body {
 
 /* Marco circular del espíritu */
 .avatar-option-frame {
-  width: 64px;
-  height: 64px;
+  width: var(--sprite-img-size, 76px);
+  height: var(--sprite-img-size, 76px);
   border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #2a3d7c 0%, #0c1538 75%);
   border: 2px solid rgba(255, 190, 46, 0.6);
@@ -1325,10 +1434,10 @@ body {
 }
 
 .avatar-option-name {
-  font-size: 0.8rem;
+  font-size: var(--sprite-name-size, 1rem);
   font-weight: 800;
   color: var(--text-primary);
-  line-height: 1.2;
+  line-height: 1.25;
   margin-bottom: 0.2rem;
   max-width: 100%;
   overflow: hidden;
@@ -1337,7 +1446,7 @@ body {
 }
 
 .avatar-option-season {
-  font-size: 0.65rem;
+  font-size: var(--sprite-pill-size, 0.76rem);
   font-weight: 700;
   color: var(--text-secondary);
 }
@@ -1542,8 +1651,8 @@ body {
 }
 
 .personal-sprites-grid {
-  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(var(--sprite-cols, 4), minmax(0, 1fr));
+  gap: var(--sprite-grid-gap, 0.8rem);
 }
 
 /* --- ELEMENTOS EXTRA DE LINK PERSONAL EN TARJETA DE SALA --- */
@@ -1871,9 +1980,66 @@ body {
 
   .locker-sprites-grid,
   .personal-sprites-grid,
-  .spirits-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.55rem;
+  .spirits-grid,
+  .versus-columns .spirits-grid,
+  .avatar-grid {
+    grid-template-columns: repeat(var(--sprite-cols, 2), minmax(0, 1fr));
+    gap: var(--sprite-grid-gap, 0.6rem);
+  }
+
+  html[data-sprite-cols="1"] {
+    --sprite-img-size: 96px;
+    --sprite-name-size: 1.25rem;
+    --sprite-pill-size: 0.88rem;
+    --sprite-status-size: 0.85rem;
+    --sprite-num-size: 0.82rem;
+    --sprite-dust-size: 0.95rem;
+    --sprite-action-size: 0.88rem;
+    --sprite-card-pad: 1rem 0.85rem;
+  }
+
+  html[data-sprite-cols="2"] {
+    --sprite-img-size: 72px;
+    --sprite-name-size: 1rem;
+    --sprite-pill-size: 0.74rem;
+    --sprite-status-size: 0.72rem;
+    --sprite-num-size: 0.7rem;
+    --sprite-dust-size: 0.82rem;
+    --sprite-action-size: 0.76rem;
+    --sprite-card-pad: 0.75rem 0.5rem;
+  }
+
+  html[data-sprite-cols="3"] {
+    --sprite-img-size: 56px;
+    --sprite-name-size: 0.84rem;
+    --sprite-pill-size: 0.64rem;
+    --sprite-status-size: 0.64rem;
+    --sprite-num-size: 0.62rem;
+    --sprite-dust-size: 0.72rem;
+    --sprite-action-size: 0.68rem;
+    --sprite-card-pad: 0.55rem 0.35rem;
+    --sprite-grid-gap: 0.45rem;
+  }
+
+  html[data-sprite-cols="4"] {
+    --sprite-img-size: 46px;
+    --sprite-name-size: 0.74rem;
+    --sprite-pill-size: 0.58rem;
+    --sprite-status-size: 0.58rem;
+    --sprite-num-size: 0.58rem;
+    --sprite-dust-size: 0.65rem;
+    --sprite-action-size: 0.62rem;
+    --sprite-card-pad: 0.45rem 0.25rem;
+    --sprite-grid-gap: 0.35rem;
+  }
+
+  .grid-density-control {
+    justify-self: start;
+  }
+
+  .grid-density-btn {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .locker-filters-row {
@@ -1969,12 +2135,12 @@ body {
 
 .sprite-locker-num {
   position: absolute;
-  top: 0.35rem;
-  left: 0.35rem;
-  font-size: 0.65rem;
+  top: 0.4rem;
+  left: 0.4rem;
+  font-size: var(--sprite-num-size, 0.74rem);
   font-weight: 800;
   letter-spacing: 0.03em;
-  padding: 0.1rem 0.36rem;
+  padding: 0.12rem 0.4rem;
   border-radius: 99px;
   background: rgba(15, 25, 58, 0.85);
   color: #9ec5ff;
@@ -1988,17 +2154,82 @@ body {
 .spirit-item .sprite-locker-num {
   position: static;
   display: inline-block;
-  margin-bottom: 0.15rem;
+  margin-bottom: 0.18rem;
 }
 
 .sprite-returning-pill {
-  font-size: 0.62rem;
+  font-size: var(--sprite-pill-size, 0.74rem);
   font-weight: 800;
-  padding: 0.1rem 0.38rem;
+  padding: 0.14rem 0.42rem;
   border-radius: 99px;
   background: rgba(255, 208, 112, 0.14);
   color: #ffd070;
   border: 1px solid rgba(255, 208, 112, 0.45);
+}
+
+/* Control de densidad de cuadrícula (espíritus por fila) */
+.panel-header-actions,
+.chain-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.grid-density-control {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(6, 10, 28, 0.85);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.grid-density-btn {
+  appearance: none;
+  border: 0;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 0.55rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+}
+
+.grid-density-btn:hover:not(:disabled) {
+  background: rgba(63, 208, 255, 0.22);
+  color: #7fe7ff;
+}
+
+.grid-density-btn:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: -2px;
+}
+
+.grid-density-btn:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.grid-density-value {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--accent-cyan);
+  padding: 0 0.55rem;
+  white-space: nowrap;
+  user-select: none;
+  letter-spacing: 0.02em;
+  border-left: 1px solid rgba(120, 170, 255, 0.18);
+  border-right: 1px solid rgba(120, 170, 255, 0.18);
 }
 
 .header-right-controls {

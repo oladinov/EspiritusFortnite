@@ -124,7 +124,11 @@
       seasonC7S4Short: "Bóveda Cap. 7 (T4)",
       seasonC7S3Short: "Cap. 7 Temp. 3",
       vaultSeasonOption: "🗄️ {label} ({sprites} esp. · {cells} var.)",
-      seasonVaultSuffix: "(En la Bóveda)"
+      seasonVaultSuffix: "(En la Bóveda)",
+      gridDensityGroupLabel: "Ajuste de cuadrícula (espíritus por fila)",
+      gridDensityFewerTitle: "Menos por fila (tarjetas y letras más grandes)",
+      gridDensityMoreTitle: "Más por fila (tarjetas más compactas)",
+      gridDensityLabel: "{n}/fila"
     },
     en: {
       pageTitle: "Fortnite Sprites Organizer — Squad Trade Queue (Ch. 8 Season 1)",
@@ -244,7 +248,11 @@
       seasonC7S4Short: "Vault Ch. 7 (S4)",
       seasonC7S3Short: "Ch. 7 Season 3",
       vaultSeasonOption: "🗄️ {label} ({sprites} spr. · {cells} var.)",
-      seasonVaultSuffix: "(Vaulted)"
+      seasonVaultSuffix: "(Vaulted)",
+      gridDensityGroupLabel: "Grid density (sprites per row)",
+      gridDensityFewerTitle: "Fewer per row (larger cards and text)",
+      gridDensityMoreTitle: "More per row (more compact cards)",
+      gridDensityLabel: "{n}/row"
     }
   };
 

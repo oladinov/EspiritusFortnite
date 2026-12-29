@@ -56,6 +56,85 @@
     return window.location.href.split("#")[0].split("?")[0];
   }
 
+  // --- AJUSTE DE CUADRÍCULA (ESPÍRITUS POR FILA) CON PERSISTENCIA EN LOCALSTORAGE ---
+  const GRID_COLS_STORAGE_KEY = "fortnite_sprites_grid_cols_v1";
+  let currentGridCols = 4;
+
+  function getGridColsBounds() {
+    const isMobile = typeof window !== "undefined" && window.innerWidth <= 768;
+    return isMobile ? { min: 1, max: 4, def: 2 } : { min: 2, max: 6, def: 4 };
+  }
+
+  function loadGridCols() {
+    const { min, max, def } = getGridColsBounds();
+    try {
+      const raw = localStorage.getItem(GRID_COLS_STORAGE_KEY);
+      if (raw !== null) {
+        const parsed = parseInt(raw, 10);
+        if (Number.isFinite(parsed)) {
+          return Math.min(max, Math.max(min, parsed));
+        }
+      }
+    } catch (_) {}
+    return def;
+  }
+
+  function syncGridDensityControlsUI() {
+    const { min, max } = getGridColsBounds();
+    const groupLabel = t("gridDensityGroupLabel");
+    const fewerTitle = t("gridDensityFewerTitle");
+    const moreTitle = t("gridDensityMoreTitle");
+    const valueLabel = t("gridDensityLabel", { n: currentGridCols });
+
+    document.querySelectorAll(".grid-density-control").forEach(ctrl => {
+      ctrl.setAttribute("aria-label", groupLabel);
+      const btnFewer = ctrl.querySelector('[data-grid-action="fewer"]');
+      const btnMore = ctrl.querySelector('[data-grid-action="more"]');
+      const valEl = ctrl.querySelector("[data-grid-value]");
+      if (btnFewer) {
+        btnFewer.disabled = currentGridCols <= min;
+        btnFewer.title = fewerTitle;
+        btnFewer.setAttribute("aria-label", fewerTitle);
+      }
+      if (btnMore) {
+        btnMore.disabled = currentGridCols >= max;
+        btnMore.title = moreTitle;
+        btnMore.setAttribute("aria-label", moreTitle);
+      }
+      if (valEl) {
+        valEl.textContent = valueLabel;
+      }
+    });
+  }
+
+  function applyGridCols(cols, persist = true) {
+    const { min, max } = getGridColsBounds();
+    const clamped = Math.min(max, Math.max(min, Number(cols) || 4));
+    currentGridCols = clamped;
+    document.documentElement.setAttribute("data-sprite-cols", String(clamped));
+    if (persist) {
+      try {
+        localStorage.setItem(GRID_COLS_STORAGE_KEY, String(clamped));
+      } catch (_) {}
+    }
+    syncGridDensityControlsUI();
+  }
+
+  function renderGridDensityControlHtml() {
+    const { min, max } = getGridColsBounds();
+    const groupLabel = escapeHtml(t("gridDensityGroupLabel"));
+    const fewerTitle = escapeHtml(t("gridDensityFewerTitle"));
+    const moreTitle = escapeHtml(t("gridDensityMoreTitle"));
+    const valueLabel = escapeHtml(t("gridDensityLabel", { n: currentGridCols }));
+    return `
+      <div class="grid-density-control" role="group" aria-label="${groupLabel}">
+        <button type="button" class="grid-density-btn" data-grid-action="fewer" title="${fewerTitle}" aria-label="${fewerTitle}" ${currentGridCols <= min ? "disabled" : ""}>−</button>
+        <span class="grid-density-value" data-grid-value>${valueLabel}</span>
+        <button type="button" class="grid-density-btn" data-grid-action="more" title="${moreTitle}" aria-label="${moreTitle}" ${currentGridCols >= max ? "disabled" : ""}>+</button>
+      </div>
+    `;
+  }
+
   // --- CATÁLOGO DE AVATARES DISPONIBLES (Capítulo 7: Minitemporada + Bóveda C7S4 + Bóveda C7S3) ---
   const C7S3_AVATARS = [
     { key: "C7S3_WATER", name: "Agua (Water)", img: "https://spritelocker.com/sprites/c7s3/water_basic.webp", season: "Cap. 7 Temp. 3", seasonKey: "c7s3" },
@@ -1781,7 +1860,7 @@
       <button type="button" class="locker-cell-card ${isOwned ? 'is-owned' : ''}" data-key="${escapeHtml(cell.key)}" style="border-bottom: 3px solid ${rarityColor};" aria-pressed="${isOwned ? 'true' : 'false'}">
         ${numHtml}
         <span class="locker-cell-status">${isOwned ? t("ownedBadge") : t("missingBadge")}</span>
-        <div class="spirit-img-wrap" style="width: ${imgSizePx}px; height: ${imgSizePx}px; margin-top: 0.5rem;">
+        <div class="spirit-img-wrap">
           <img src="${imgSrc}" alt="${escapeHtml(sName)}" class="spirit-img" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true; if (this.nextElementSibling) this.nextElementSibling.hidden=false;">
           <span class="spirit-img-fallback" aria-hidden="true" hidden>👻</span>
         </div>
@@ -2424,6 +2503,7 @@
             <div class="panel-desc">${escapeHtml(t("chainDesc"))}</div>
           </div>
           <div class="chain-header-actions">
+            ${renderGridDensityControlHtml()}
             <button type="button" class="btn btn-secondary btn-sm" id="btnCopyChainPlan">${escapeHtml(t("copyChainPlan"))}</button>
           </div>
         </div>
@@ -2531,6 +2611,9 @@
             <div class="panel-title">${escapeHtml(t("versusTitle"))}</div>
             <div class="panel-desc">${escapeHtml(t("versusDesc"))}</div>
           </div>
+          <div class="panel-header-actions">
+            ${renderGridDensityControlHtml()}
+          </div>
         </div>
 
         <div class="versus-selectors">
@@ -2617,6 +2700,9 @@
             <div class="panel-title">${escapeHtml(t("missingTitle", { count: missingList.length }))}</div>
             <div class="panel-desc">${escapeHtml(t("missingDesc"))}</div>
           </div>
+          <div class="panel-header-actions">
+            ${renderGridDensityControlHtml()}
+          </div>
         </div>
 
         ${missingList.length > 0 ? `
@@ -2695,6 +2781,7 @@
             <option value="all">${escapeHtml(t("variantsAll", { n: vaultCells.length }))}</option>
             ${variantOptionsHtml}
           </select>
+          ${renderGridDensityControlHtml()}
         </div>
 
         <div id="vaultSpritesGrid" class="spirits-grid"></div>
@@ -3356,10 +3443,27 @@
       }
       if (document.getElementById("lockerDialog")?.open) renderLockerGrid();
       if (document.getElementById("avatarDialog")?.open) renderAvatarGrid();
+      syncGridDensityControlsUI();
     });
 
     I18N.applyDomTranslations();
     populateActiveFilterSelects();
+    applyGridCols(loadGridCols(), false);
+
+    document.addEventListener("click", (e) => {
+      const gridBtn = e.target.closest("[data-grid-action]");
+      if (!gridBtn) return;
+      const action = gridBtn.getAttribute("data-grid-action");
+      if (action === "fewer") {
+        applyGridCols(currentGridCols - 1, true);
+      } else if (action === "more") {
+        applyGridCols(currentGridCols + 1, true);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      applyGridCols(loadGridCols(), false);
+    });
     document.getElementById("personalSearchInput")?.addEventListener("input", () => renderPersonalLockerView(false));
     document.getElementById("personalOriginFilter")?.addEventListener("change", () => renderPersonalLockerView(false));
     document.getElementById("personalVariantFilter")?.addEventListener("change", () => renderPersonalLockerView(false));
